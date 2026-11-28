@@ -46,8 +46,8 @@
     </form>
 
     <div class="auth-links">
-        <span>Chưa có tài khoản sinh viên? <a href="${pageContext.request.contextPath}/view/auth/register.jsp">Đăng ký ngay</a></span>
-        <a href="${pageContext.request.contextPath}/view/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
+        <span>Chưa có tài khoản sinh viên? <a href="${pageContext.request.contextPath}/auth/register.jsp">Đăng ký ngay</a></span>
+        <a href="${pageContext.request.contextPath}/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
     </div>
 </div>
 

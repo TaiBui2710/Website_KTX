@@ -88,8 +88,8 @@
     </form>
 
     <div class="auth-links">
-        <span>Đã có tài khoản? <a href="${pageContext.request.contextPath}/view/auth/login.jsp">Đăng nhập tại đây</a></span>
-        <a href="${pageContext.request.contextPath}/view/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
+        <span>Đã có tài khoản? <a href="${pageContext.request.contextPath}/auth/login.jsp">Đăng nhập tại đây</a></span>
+        <a href="${pageContext.request.contextPath}/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
     </div>
 </div>
 
