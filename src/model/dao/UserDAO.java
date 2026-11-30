@@ -89,4 +89,11 @@ public class UserDAO {
     public boolean deleteUser(int id) {
         return DBConnect.executeUpdate("delete from users where id=?", id) == 1;
     }
+
+    // ===== THEM: admin sua thong tin 1 tai khoan (khong sua username, mat khau, quyen) =====
+    public boolean updateUserByAdmin(User u) {
+        String sql = "update users set full_name=?, email=?, phone=?, address=?, gender=?, student_code=? where id=?";
+        return DBConnect.executeUpdate(sql, u.getFullName(), u.getEmail(), u.getPhone(),
+                u.getAddress(), u.getGender(), u.getStudentCode(), u.getId()) == 1;
+    }
 }

@@ -40,11 +40,11 @@ public class AuthFilter implements Filter {
         // 3. phan quyen theo tien to URL
         String path = request.getServletPath();
         if (path.startsWith("/admin/") && !user.isAdmin()) {
-            WebUtil.redirect(request, response, "/user/RegistrationServlet", "loi", "Bạn không có quyền vào trang quản trị!");
+            WebUtil.redirect(request, response, "/user/index_user.jsp", null, null);
             return;
         }
         if (path.startsWith("/user/") && user.isAdmin()) {
-            WebUtil.redirect(request, response, "/admin/DashboardServlet", null, null);
+            WebUtil.redirect(request, response, "/admin/index_admin.jsp", null, null);
             return;
         }
 

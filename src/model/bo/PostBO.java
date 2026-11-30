@@ -56,4 +56,7 @@ public class PostBO {
         if (postDAO.getPostById(id) == null) return "Không tìm thấy bài viết!";
         return postDAO.deletePost(id) ? null : "Xóa bài thất bại!";
     }
+
+    // ===== THEM =====
+    public ArrayList<Post> getPostsForAdmin(boolean form) { return postDAO.getPostsForAdmin(form); }
 }

@@ -1,40 +1,33 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /LoginServlet (khong mo thang file nay) --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng Nhập - Ký Túc Xá Bách Khoa</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/auth.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/auth.css">
 </head>
 <body>
 
 <div class="auth-container">
     <div class="auth-header">
-        <img src="${pageContext.request.contextPath}/assets/images/logo-bk.png" alt="Logo Đại học Bách Khoa">
+        <img src="${ctx}/assets/images/logo-bk.png" alt="Logo Đại học Bách Khoa">
         <h2>Đăng Nhập Hệ Thống</h2>
         <p>Cổng thông tin Ký túc xá Sinh viên</p>
     </div>
 
-    <c:if test="${not empty error}">
-        <div style="background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:5px; font-size:13px; margin-bottom:15px; border:1px solid #fca5a5;">
-            ${error}
-        </div>
-    </c:if>
+    <jsp:include page="/layouts/message.jsp" />
 
-    <c:if test="${not empty success}">
-        <div style="background:#dcfce7; color:#166534; padding:10px 12px; border-radius:5px; font-size:13px; margin-bottom:15px; border:1px solid #86efac;">
-            ${success}
-        </div>
-    </c:if>
-
-    <form id="loginForm" action="${pageContext.request.contextPath}/login" method="POST">
+    <form id="loginForm" action="${ctx}/LoginServlet" method="POST">
         <div class="auth-group">
             <label for="username">Tên đăng nhập (Username) *</label>
             <input type="text" id="username" name="username" maxlength="50"
-                   value="${param.username}" placeholder="VD: sv001 hoặc admin" required>
+                   value="${fn:escapeXml(param.username)}" placeholder="VD: sv001 hoặc admin" required>
         </div>
 
         <div class="auth-group">
@@ -46,12 +39,15 @@
     </form>
 
     <div class="auth-links">
-        <span>Chưa có tài khoản sinh viên? <a href="${pageContext.request.contextPath}/auth/register.jsp">Đăng ký ngay</a></span>
-        <a href="${pageContext.request.contextPath}/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
+        <span>Chưa có tài khoản sinh viên? <a href="${ctx}/SignupServlet">Đăng ký ngay</a></span>
+        <a href="${ctx}/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
     </div>
 </div>
 
 <script>
+    // phien dang nhap het han -> AuthFilter day ve trang nay ngay trong iframe: mo ra toan cua so
+    if (window.top !== window.self) window.top.location.href = window.location.href;
+
     document.getElementById('loginForm').addEventListener('submit', function (e) {
         const usernameInput = document.getElementById('username');
         const passwordInput = document.getElementById('password');

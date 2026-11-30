@@ -72,4 +72,8 @@ public class Room {
     public void setAvailable(int available) {
         this.available = available;
     }
+
+    // ===== THEM (ghep giao dien) =====
+    public String getPriceText() { return util.FormatUtil.money(price); }
+    public String getGenderText() { return "male".equals(genderType) ? "Nam" : "Nữ"; }
 }

@@ -103,4 +103,16 @@ public class RegistrationRequest {
     public void setCheckOutDate(LocalDate checkOutDate) {
         this.checkOutDate = checkOutDate;
     }
+
+    // ===== THEM (ghep giao dien) =====
+    public String getTypeLabel() {
+        if ("extend".equals(type)) return "Gia hạn";
+        if ("checkout".equals(type)) return "Trả phòng sớm";
+        if ("cancel".equals(type)) return "Hủy đơn";
+        return type;
+    }
+
+    public String getRequestedDateText() { return util.FormatUtil.date(requestedDate); }
+    public String getCheckOutText() { return util.FormatUtil.date(checkOutDate); }
+    public String getCreatedAtText() { return util.FormatUtil.dateTime(createdAt); }
 }

@@ -39,7 +39,7 @@ public class AdminRoomServlet extends HttpServlet {
                 WebUtil.trim(request.getParameter("building")),
                 WebUtil.trim(request.getParameter("genderType")),
                 WebUtil.trim(request.getParameter("status"))));
-        request.getRequestDispatcher("/admin/rooms.jsp").forward(request, response);
+        request.getRequestDispatcher("/admin/room_manager.jsp").forward(request, response);
     }
 
     // POST: action=save (them/sua) | action=delete
@@ -68,10 +68,8 @@ public class AdminRoomServlet extends HttpServlet {
 
         String loi = roomBO.saveRoom(room);
         if (loi != null) {
-            // loi: quay lai form, giu nguyen du lieu da nhap
-            request.setAttribute("thongbao", loi);
-            request.setAttribute("room", room);
-            request.getRequestDispatcher("/admin/room-form.jsp").forward(request, response);
+            // form nam trong hop thoai cua trang danh sach -> quay ve danh sach kem loi
+            WebUtil.redirect(request, response, "/admin/RoomServlet", "loi", loi);
             return;
         }
         WebUtil.redirect(request, response, "/admin/RoomServlet", "ok",

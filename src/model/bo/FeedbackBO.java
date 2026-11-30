@@ -15,12 +15,14 @@ public class FeedbackBO {
     public int countNew() { return feedbackDAO.countByStatus("new"); }
 
     // sinh vien gui gop y
-    public String send(User user, String content) {
+    public String send(User user, String title, String content) {
         if (user.isAdmin()) return "Admin không gửi góp ý!";
+        if (title.isEmpty() || title.length() > 200) return "Tiêu đề góp ý 1–200 ký tự!";
         if (content.isEmpty()) return "Vui lòng nhập nội dung góp ý!";
         if (content.length() > MAX_LENGTH) return "Góp ý tối đa " + MAX_LENGTH + " ký tự!";
         Feedback f = new Feedback();
         f.setUserId(user.getId());
+        f.setTitle(title);
         f.setContent(content);
         return feedbackDAO.insertFeedback(f) ? null : "Gửi góp ý thất bại!";
     }

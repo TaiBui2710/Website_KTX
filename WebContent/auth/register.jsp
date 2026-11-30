@@ -1,59 +1,51 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /SignupServlet. Dang ky sai -> Servlet forward lai trang nay, ${param.xxx} giu chu da go --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng Ký Tài Khoản - Ký Túc Xá Bách Khoa</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/auth.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/auth.css">
 </head>
 <body>
 
 <div class="auth-container register-box">
     <div class="auth-header">
-        <img src="${pageContext.request.contextPath}/assets/images/logo-bk.png" alt="Logo Đại học Bách Khoa">
+        <img src="${ctx}/assets/images/logo-bk.png" alt="Logo Đại học Bách Khoa">
         <h2>Đăng Ký Tài Khoản Hệ Thống</h2>
-        <p>Tạo tài khoản Sinh viên nội trú hoặc Quản trị viên KTX</p>
+        <p>Tạo tài khoản Sinh viên nội trú</p>
     </div>
 
-    <c:if test="${not empty error}">
-        <div style="background:#fee2e2; color:#991b1b; padding:10px 12px; border-radius:5px; font-size:13px; margin-bottom:15px; border:1px solid #fca5a5;">
-            ${error}
-        </div>
-    </c:if>
+    <jsp:include page="/layouts/message.jsp" />
 
-    <form id="registerForm" action="${pageContext.request.contextPath}/register" method="POST">
+    <form id="registerForm" action="${ctx}/SignupServlet" method="POST">
         <div class="auth-grid">
-            <div class="auth-group full-col">
-                <label for="role">Loại tài khoản (role) *</label>
-                <select id="role" name="role" onchange="toggleRoleFields()" required>
-                    <option value="user" ${param.role != 'admin' ? 'selected' : ''}>Sinh viên nội trú (user)</option>
-                    <option value="admin" ${param.role == 'admin' ? 'selected' : ''}>Quản trị viên KTX (admin)</option>
-                </select>
-            </div>
 
             <div class="auth-group">
-                <label for="username">Tên đăng nhập (username) *</label>
+                <label for="username">Tên đăng nhập</label>
                 <input type="text" id="username" name="username" maxlength="50"
-                       value="${param.username}" placeholder="VD: sv006 hoặc admin2" required>
+                       value="${fn:escapeXml(param.username)}" placeholder="VD: sv006" required>
             </div>
 
             <div class="auth-group" id="studentCodeGroup">
-                <label for="student_code">Mã số sinh viên (student_code) *</label>
-                <input type="text" id="student_code" name="student_code" maxlength="20"
-                       value="${param.student_code}" placeholder="VD: 2251010006" required>
+                <label for="student_code">Mã số sinh viên</label>
+                <input type="text" id="student_code" name="studentCode" maxlength="20"
+                       value="${fn:escapeXml(param.studentCode)}" placeholder="VD: 2251010006" required>
             </div>
 
             <div class="auth-group">
-                <label for="full_name">Họ và tên (full_name) *</label>
-                <input type="text" id="full_name" name="full_name" maxlength="100"
-                       value="${param.full_name}" placeholder="Nguyễn Văn A" required>
+                <label for="full_name">Họ và tên</label>
+                <input type="text" id="full_name" name="fullName" maxlength="100"
+                       value="${fn:escapeXml(param.fullName)}" placeholder="Nguyễn Văn A" required>
             </div>
 
             <div class="auth-group">
-                <label for="gender" id="genderLabel">Giới tính (gender) *</label>
+                <label for="gender" id="genderLabel">Giới tính</label>
                 <select id="gender" name="gender" required>
                     <option value="">-- Chọn giới tính --</option>
                     <option value="male" ${param.gender == 'male' ? 'selected' : ''}>Nam</option>
@@ -62,25 +54,31 @@
             </div>
 
             <div class="auth-group">
-                <label for="email">Email liên hệ (email) *</label>
+                <label for="email">Email liên hệ</label>
                 <input type="email" id="email" name="email" maxlength="100"
-                       value="${param.email}" placeholder="example@ktx.edu.vn" required>
+                       value="${fn:escapeXml(param.email)}" placeholder="example@ktx.edu.vn" required>
             </div>
 
             <div class="auth-group">
-                <label for="phone">Số điện thoại (phone)</label>
+                <label for="phone">Số điện thoại</label>
                 <input type="text" id="phone" name="phone" maxlength="15"
-                       value="${param.phone}" placeholder="0901xxxxxx">
+                       value="${fn:escapeXml(param.phone)}" placeholder="0901xxxxxx">
+            </div>
+
+            <div class="auth-group full-col">
+                <label for="address">Địa chỉ thường trú</label>
+                <input type="text" id="address" name="address" maxlength="255"
+                       value="${fn:escapeXml(param.address)}" placeholder="VD: Thanh Khê, Đà Nẵng">
             </div>
 
             <div class="auth-group">
-                <label for="password">Mật khẩu *</label>
+                <label for="password">Mật khẩu</label>
                 <input type="password" id="password" name="password" placeholder="Tối thiểu 6 ký tự" minlength="6" required>
             </div>
 
             <div class="auth-group">
-                <label for="confirm_password">Nhập lại mật khẩu *</label>
-                <input type="password" id="confirm_password" name="confirm_password" placeholder="Xác nhận mật khẩu" minlength="6" required>
+                <label for="confirm_password">Nhập lại mật khẩu</label>
+                <input type="password" id="confirm_password" name="confirmPassword" placeholder="Xác nhận mật khẩu" minlength="6" required>
             </div>
         </div>
 
@@ -88,37 +86,14 @@
     </form>
 
     <div class="auth-links">
-        <span>Đã có tài khoản? <a href="${pageContext.request.contextPath}/auth/login.jsp">Đăng nhập tại đây</a></span>
-        <a href="${pageContext.request.contextPath}/guest/index_guest.html" class="back-home">← Quay lại trang chủ (Guest)</a>
+        <span>Đã có tài khoản? <a href="${ctx}/LoginServlet">Đăng nhập tại đây</a></span>
+        <a href="${ctx}/guest/index_guest.html" class="back-home">← Quay lại trang chủ</a>
     </div>
 </div>
 
 <script>
-    // Ẩn MSSV và bỏ bắt buộc Giới tính khi chọn Admin (khớp schema users trong DB)
-    function toggleRoleFields() {
-        const role = document.getElementById('role').value;
-        const studentGroup = document.getElementById('studentCodeGroup');
-        const studentInput = document.getElementById('student_code');
-        const genderSelect = document.getElementById('gender');
-        const genderLabel = document.getElementById('genderLabel');
-
-        if (role === 'admin') {
-            studentGroup.style.display = 'none';
-            studentInput.required = false;
-            studentInput.value = '';
-            genderSelect.required = false;
-            genderLabel.innerText = 'Giới tính (gender - Tùy chọn)';
-        } else {
-            studentGroup.style.display = 'block';
-            studentInput.required = true;
-            genderSelect.required = true;
-            genderLabel.innerText = 'Giới tính (gender) *';
-        }
-    }
-
-    // Kiểm tra định dạng toàn bộ form trước khi submit
+    // Kiem tra nhanh phia trinh duyet (cung quy tac voi UserBO.signup; Servlet van kiem tra lai)
     document.getElementById('registerForm').addEventListener('submit', function (e) {
-        const role = document.getElementById('role').value;
         const usernameInput = document.getElementById('username');
         const studentInput = document.getElementById('student_code');
         const fullNameInput = document.getElementById('full_name');
@@ -133,17 +108,17 @@
         const email = emailInput.value.trim();
         const phone = phoneInput.value.trim();
 
-        // 1. Username: chữ cái, số, gạch dưới (3 - 50 ký tự)
-        if (!/^[a-zA-Z0-9_]{3,50}$/.test(username)) {
-            alert('Tên đăng nhập chỉ gồm chữ cái, số hoặc dấu gạch dưới (3 - 50 ký tự)!');
+        // 1. Username: chữ cái, số, gạch dưới (4 - 50 ký tự)
+        if (!/^[a-zA-Z0-9_]{4,50}$/.test(username)) {
+            alert('Tên đăng nhập chỉ gồm chữ cái, số hoặc dấu gạch dưới (4 - 50 ký tự)!');
             usernameInput.focus();
             e.preventDefault();
             return;
         }
 
-        // 2. MSSV (bắt buộc nếu role = user)
-        if (role === 'user' && !/^[A-Za-z0-9]{5,20}$/.test(studentCode)) {
-            alert('Mã số sinh viên chỉ gồm chữ và số (5 - 20 ký tự)!');
+        // 2. MSSV: chỉ gồm chữ số (6 - 20 số)
+        if (!/^\d{6,20}$/.test(studentCode)) {
+            alert('Mã số sinh viên chỉ gồm chữ số (6 - 20 số)!');
             studentInput.focus();
             e.preventDefault();
             return;
@@ -165,9 +140,9 @@
             return;
         }
 
-        // 5. Số điện thoại (nếu có nhập)
-        if (phone !== '' && !/^0\d{8,10}$/.test(phone)) {
-            alert('Số điện thoại không hợp lệ (bắt đầu bằng số 0, gồm 9 - 11 chữ số)!');
+        // 5. Số điện thoại (nếu có nhập): số 0 + 9 - 10 chữ số
+        if (phone !== '' && !/^0\d{9,10}$/.test(phone)) {
+            alert('Số điện thoại không hợp lệ (bắt đầu bằng số 0, gồm 10 - 11 chữ số)!');
             phoneInput.focus();
             e.preventDefault();
             return;
@@ -193,9 +168,6 @@
         emailInput.value = email;
         phoneInput.value = phone;
     });
-
-    // Giữ đúng trạng thái ẩn/hiện khi Servlet forward lại trang lúc báo lỗi
-    window.addEventListener('DOMContentLoaded', toggleRoleFields);
 </script>
 
 </body>

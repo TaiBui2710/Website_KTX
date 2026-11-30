@@ -15,6 +15,6 @@ public class LogoutServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         request.getSession().invalidate();
-        WebUtil.redirect(request, response, "/HomeServlet", null, null);
+        WebUtil.redirect(request, response, "/guest/index_guest.html", null, null);
     }
 }

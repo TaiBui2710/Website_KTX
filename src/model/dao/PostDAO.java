@@ -75,4 +75,9 @@ public class PostDAO {
     public int countByAuthor(int userId) {
         return DBConnect.count("select count(*) from posts where author_id=?", userId);
     }
+
+    // ===== THEM: admin xem rieng tung trang: form = true -> trang Bieu mau, false -> trang Thong bao =====
+    public ArrayList<Post> getPostsForAdmin(boolean form) {
+        return query(SELECT_POST + "where (p.category = 'form') = ? order by p.created_at desc", form);
+    }
 }

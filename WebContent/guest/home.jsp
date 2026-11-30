@@ -1,11 +1,12 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/guest.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/guest.css">
 </head>
 <body>
     <!-- 1. ẢNH KTX + TIÊU ĐỀ & GIỚI THIỆU NGẮN ĐÈ LÊN ẢNH -->
@@ -25,29 +26,14 @@
             <div class="notice-grid">
                 <c:forEach var="p" items="${postList}">
                     <div class="notice-card">
-                        <span class="notice-date">${p.createdAt}</span>
-                        <h4>${p.title}</h4>
-                        <p>${p.content}</p>
+                        <span class="notice-date">${p.categoryLabel} · ${p.createdAtText}</span>
+                        <h4><c:out value="${p.title}" /></h4>
+                        <p><c:out value="${p.content}" /></p>
                     </div>
                 </c:forEach>
 
-                <%-- Dữ liệu mẫu hiển thị khi chưa truyền postList từ Servlet --%>
                 <c:if test="${empty postList}">
-                    <div class="notice-card">
-                        <span class="notice-date">25/11/2026</span>
-                        <h4>Thông báo kế hoạch tiếp nhận tân sinh viên ở nội trú học kỳ II</h4>
-                        <p>Sinh viên chuẩn bị đầy đủ hồ sơ theo mục Biểu mẫu và nộp tại văn phòng BQL trước ngày 15/12.</p>
-                    </div>
-                    <div class="notice-card">
-                        <span class="notice-date">18/11/2026</span>
-                        <h4>Quy định về giờ giấc ra vào và đảm bảo an toàn PCCC</h4>
-                        <p>Cổng KTX đóng lúc 23h00 hàng ngày. Tuyệt đối không sử dụng thiết bị đun nấu công suất lớn trong phòng.</p>
-                    </div>
-                    <div class="notice-card">
-                        <span class="notice-date">10/11/2026</span>
-                        <h4>Lịch bảo trì hệ thống Wifi và máy lọc nước các khu nhà</h4>
-                        <p>Bộ phận kỹ thuật tiến hành nâng cấp băng thông mạng tại khu A và khu B vào sáng Chủ nhật.</p>
-                    </div>
+                    <div class="notice-card"><p>Chưa có thông báo nào.</p></div>
                 </c:if>
             </div>
         </div>
@@ -63,7 +49,7 @@
                 <!-- Ảnh tròn 1: Bên trái (Vừa) -->
                 <div class="circle-item item-1">
                     <div class="circle-img-box">
-                        <img src="${pageContext.request.contextPath}/assets/images/phong-tu-hoc.jpg" alt="Phòng tự học">
+                        <img src="${ctx}/assets/images/phong-tu-hoc.jpg" alt="Phòng tự học">
                     </div>
                     <div class="circle-badge">Phòng tự học</div>
                 </div>
@@ -71,7 +57,7 @@
                 <!-- Ảnh tròn 2: Phía trên giữa (Nhỏ) -->
                 <div class="circle-item item-2">
                     <div class="circle-img-box">
-                        <img src="${pageContext.request.contextPath}/assets/images/phong-o.jpg" alt="Phòng ở tiêu chuẩn">
+                        <img src="${ctx}/assets/images/phong-o.jpg" alt="Phòng ở tiêu chuẩn">
                     </div>
                     <div class="circle-badge">Phòng ở<br>tiêu chuẩn</div>
                 </div>
@@ -79,7 +65,7 @@
                 <!-- Ảnh tròn 3: Trung tâm (Lớn nhất - Điểm nhấn) -->
                 <div class="circle-item item-3">
                     <div class="circle-img-box">
-                        <img src="${pageContext.request.contextPath}/assets/images/khuon-vien2.jpg" alt="Khuôn viên KTX">
+                        <img src="${ctx}/assets/images/khuon-vien2.jpg" alt="Khuôn viên KTX">
                     </div>
                     <div class="circle-badge">Khuôn viên<br>xanh - sạch - đẹp</div>
                 </div>
@@ -87,7 +73,7 @@
                 <!-- Ảnh tròn 4: Phía dưới giữa (Nhỏ) -->
                 <div class="circle-item item-4">
                     <div class="circle-img-box">
-                        <img src="${pageContext.request.contextPath}/assets/images/khuon-vien.jpg" alt="Khuôn viên KTX">
+                        <img src="${ctx}/assets/images/khuon-vien.jpg" alt="Khuôn viên KTX">
                     </div>
                     <div class="circle-badge">Khu bóng chuyền</div>
                 </div>
@@ -95,7 +81,7 @@
                 <!-- Ảnh tròn 5: Bên phải (Vừa) -->
                 <div class="circle-item item-5">
                     <div class="circle-img-box">
-                        <img src="${pageContext.request.contextPath}/assets/images/cong-ktx.jpg" alt="Cổng KTX">
+                        <img src="${ctx}/assets/images/cong-ktx.jpg" alt="Cổng KTX">
                     </div>
                     <div class="circle-badge">Cổng vào KTX</div>
                 </div>
@@ -181,43 +167,18 @@
                 <c:forEach var="fb" items="${feedbackList}">
                     <div class="feedback-card">
                         <div class="feedback-header">
-                            <strong class="feedback-author">👤 ${fb.title}</strong>
-                            <span class="feedback-date">${fb.createdAt}</span>
+                            <strong class="feedback-author">👤 <c:out value="${fb.fullName}" /></strong>
+                            <span class="feedback-date">${fb.createdAtText}</span>
                         </div>
-                        <p class="feedback-content">"${fb.content}"</p>
+                        <p class="feedback-content"><strong><c:out value="${fb.title}" /></strong> — "<c:out value="${fb.content}" />"</p>
+                        <c:if test="${not empty fb.reply}">
+                            <p class="feedback-content"><em>Ban quản lý: <c:out value="${fb.reply}" /></em></p>
+                        </c:if>
                     </div>
                 </c:forEach>
 
                 <c:if test="${empty feedbackList}">
-                    <div class="feedback-card">
-                        <div class="feedback-header">
-                            <strong class="feedback-author">👤 Sinh viên Khu B (Phòng B204)</strong>
-                            <span class="feedback-date">24/11/2026</span>
-                        </div>
-                        <p class="feedback-content">
-                            "Không gian phòng ở sạch sẽ, thoáng mát, các bác bảo vệ trực cổng rất nhiệt tình và hỗ trợ sinh viên chu đáo."
-                        </p>
-                    </div>
-
-                    <div class="feedback-card">
-                        <div class="feedback-header">
-                            <strong class="feedback-author">👤 Tân sinh viên K26</strong>
-                            <span class="feedback-date">20/11/2026</span>
-                        </div>
-                        <p class="feedback-content">
-                            "Phòng tự học chung có điều hòa hoạt động ổn định, rất thuận tiện cho việc ôn thi cuối kỳ của tụi em."
-                        </p>
-                    </div>
-
-                    <div class="feedback-card">
-                        <div class="feedback-header">
-                            <strong class="feedback-author">👤 Sinh viên Khu C</strong>
-                            <span class="feedback-date">15/11/2026</span>
-                        </div>
-                        <p class="feedback-content">
-                            "Khuôn viên nhiều cây xanh, có sân bóng chuyền và khu giặt sấy tự động nên sinh hoạt hằng ngày rất tiện lợi."
-                        </p>
-                    </div>
+                    <div class="feedback-card"><p class="feedback-content">Chưa có ý kiến nào được công khai.</p></div>
                 </c:if>
             </div>
         </div>

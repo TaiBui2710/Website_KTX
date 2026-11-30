@@ -18,7 +18,7 @@ public class UserFeedbackServlet extends HttpServlet {
             throws ServletException, IOException {
         User user = (User) request.getAttribute("currentUser");
         request.setAttribute("feedbackList", new FeedbackBO().getFeedbacksByUser(user.getId()));
-        request.getRequestDispatcher("/user/feedback.jsp").forward(request, response);
+        request.getRequestDispatcher("/user/feedback_user.jsp").forward(request, response);
     }
 
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -28,8 +28,9 @@ public class UserFeedbackServlet extends HttpServlet {
         String action = WebUtil.trim(request.getParameter("action"));
 
         if (action.equals("send")) {
+            String title = WebUtil.trim(request.getParameter("title"));
             String content = WebUtil.trim(request.getParameter("content"));
-            String loi = feedbackBO.send(user, content);
+            String loi = feedbackBO.send(user, title, content);
             if (loi == null) {
                 WebUtil.redirect(request, response, "/user/FeedbackServlet", "ok", "Đã gửi góp ý, cảm ơn bạn!");
             } else {

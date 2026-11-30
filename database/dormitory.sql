@@ -131,6 +131,7 @@ CREATE TABLE posts (
 CREATE TABLE feedbacks (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     user_id       INT NOT NULL,                                -- sinh viên gửi
+    title         VARCHAR(200) NOT NULL,                       -- tiêu đề góp ý
     content       TEXT NOT NULL,
     reply         TEXT NULL,                                   -- admin trả lời
     status        ENUM('new','replied') NOT NULL DEFAULT 'new',
@@ -226,10 +227,10 @@ INSERT INTO posts (id, title, content, category, file_url, is_published, author_
     'Nộp kèm khi trả phòng trước hạn, có chữ ký xác nhận bàn giao tài sản của trưởng phòng.',
     'form',   'assets/forms/don-tra-phong.docx', TRUE, 1, '2026-11-10 08:05:00');
 
-INSERT INTO feedbacks (id, user_id, content, reply, status, is_published, created_at, replied_at) VALUES
-(1, 2, 'Wifi tầng 2 tòa A yếu vào buổi tối.',
+INSERT INTO feedbacks (id, user_id, title, content, reply, status, is_published, created_at, replied_at) VALUES
+(1, 2, 'Wifi tầng 2 tòa A', 'Wifi tầng 2 tòa A yếu vào buổi tối.',
     'Đã báo kỹ thuật lắp thêm bộ phát, dự kiến xong ngày 05/12.', 'replied', TRUE,  '2026-11-20 20:00:00', '2026-11-21 08:30:00'),
-(2, 3, 'Đề nghị mở cửa muộn hơn vào cuối tuần.',
+(2, 3, 'Giờ mở cửa cuối tuần', 'Đề nghị mở cửa muộn hơn vào cuối tuần.',
     NULL,                                                          'new',     FALSE, '2026-11-26 21:15:00', NULL);
 
 

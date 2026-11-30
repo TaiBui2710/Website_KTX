@@ -15,6 +15,7 @@ public class FeedbackDAO {
         Feedback f = new Feedback();
         f.setId(rs.getInt("id"));
         f.setUserId(rs.getInt("user_id"));
+        f.setTitle(rs.getString("title"));
         f.setContent(rs.getString("content"));
         f.setReply(rs.getString("reply"));
         f.setStatus(rs.getString("status"));
@@ -60,8 +61,8 @@ public class FeedbackDAO {
     }
 
     public boolean insertFeedback(Feedback f) {
-        return DBConnect.executeUpdate("insert into feedbacks (user_id, content) values (?, ?)",
-                f.getUserId(), f.getContent()) == 1;
+        return DBConnect.executeUpdate("insert into feedbacks (user_id, title, content) values (?, ?, ?)",
+                f.getUserId(), f.getTitle(), f.getContent()) == 1;
     }
 
     // tra loi = luu cau tra loi + doi trang thai + ghi gio tra loi

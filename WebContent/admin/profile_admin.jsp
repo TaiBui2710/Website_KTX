@@ -1,11 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /account/ProfileServlet. Nhan: currentUser (AuthFilter dat, doc moi tu CSDL) --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body>
 
@@ -15,54 +18,61 @@
     </div>
 
     <div class="table-card" style="max-width: 750px; padding: 25px;">
-        <c:if test="${not empty success}">
-            <div style="background:#dcfce7; color:#166534; padding:10px 14px; border-radius:6px; margin-bottom:15px;">
-                ${success}
-            </div>
-        </c:if>
-        <c:if test="${not empty error}">
-            <div style="background:#fee2e2; color:#991b1b; padding:10px 14px; border-radius:6px; margin-bottom:15px;">
-                ${error}
-            </div>
-        </c:if>
+        <jsp:include page="/layouts/message.jsp" />
 
-        <form id="adminProfileForm" action="${pageContext.request.contextPath}/admin/update-profile" method="POST">
+        <form id="adminProfileForm" action="${ctx}/account/ProfileServlet" method="POST">
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div class="form-group">
-                    <label>Tên đăng nhập (username)</label>
-                    <input type="text" class="input-readonly" name="username"
-                           value="${not empty sessionScope.user ? sessionScope.user.username : 'admin'}" readonly>
+                    <label>Tên đăng nhập</label>
+                    <input type="text" class="input-readonly" value="${fn:escapeXml(currentUser.username)}" readonly>
                 </div>
                 <div class="form-group">
-                    <label>Vai trò hệ thống (role)</label>
+                    <label>Vai trò hệ thống</label>
                     <input type="text" class="input-readonly" value="Quản trị viên (admin)" readonly>
                 </div>
                 <div class="form-group">
-                    <label>Họ và tên (full_name) *</label>
-                    <input type="text" name="full_name" id="admin_fullname" maxlength="100"
-                           value="${not empty sessionScope.user ? sessionScope.user.fullName : 'Quản trị viên'}" required>
+                    <label>Họ và tên *</label>
+                    <input type="text" name="fullName" id="admin_fullname" maxlength="100"
+                           value="${fn:escapeXml(currentUser.fullName)}" required>
                 </div>
                 <div class="form-group">
-                    <label>Giới tính (gender)</label>
+                    <label>Giới tính</label>
                     <select name="gender" id="admin_gender">
-                        <option value="" ${empty sessionScope.user.gender ? 'selected' : ''}>-- Không bắt buộc --</option>
-                        <option value="male" ${sessionScope.user.gender == 'male' ? 'selected' : ''}>Nam (male)</option>
-                        <option value="female" ${sessionScope.user.gender == 'female' ? 'selected' : ''}>Nữ (female)</option>
+                        <option value="" ${empty currentUser.gender ? 'selected' : ''}>-- Không bắt buộc --</option>
+                        <option value="male" ${currentUser.gender == 'male' ? 'selected' : ''}>Nam</option>
+                        <option value="female" ${currentUser.gender == 'female' ? 'selected' : ''}>Nữ</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Email liên hệ (email) *</label>
+                    <label>Email liên hệ *</label>
                     <input type="email" name="email" id="admin_email" maxlength="100"
-                           value="${not empty sessionScope.user ? sessionScope.user.email : 'admin@ktx.edu.vn'}" required>
+                           value="${fn:escapeXml(currentUser.email)}" required>
                 </div>
                 <div class="form-group">
-                    <label>Số điện thoại (phone)</label>
+                    <label>Số điện thoại</label>
                     <input type="text" name="phone" id="admin_phone" maxlength="15"
-                           value="${not empty sessionScope.user ? sessionScope.user.phone : '0900000000'}">
+                           value="${fn:escapeXml(currentUser.phone)}">
                 </div>
                 <div class="form-group" style="grid-column: span 2;">
-                    <label>Mật khẩu mới (Bỏ trống nếu không đổi)</label>
-                    <input type="password" name="new_password" id="admin_password" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)...">
+                    <label>Địa chỉ thường trú</label>
+                    <input type="text" name="address" id="admin_address" maxlength="255"
+                           value="${fn:escapeXml(currentUser.address)}">
+                </div>
+
+                <div class="form-group" style="grid-column: span 2;">
+                    <label><strong>Đổi mật khẩu</strong> (bỏ trống 3 ô dưới nếu không đổi)</label>
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu hiện tại</label>
+                    <input type="password" name="oldPassword" id="admin_old_password">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu mới</label>
+                    <input type="password" name="newPassword" id="admin_password" placeholder="Tối thiểu 6 ký tự">
+                </div>
+                <div class="form-group">
+                    <label>Nhập lại mật khẩu mới</label>
+                    <input type="password" name="confirmPassword" id="admin_confirm_password">
                 </div>
             </div>
 
@@ -78,14 +88,16 @@
         const fullnameInput = document.getElementById('admin_fullname');
         const emailInput = document.getElementById('admin_email');
         const phoneInput = document.getElementById('admin_phone');
+        const oldPasswordInput = document.getElementById('admin_old_password');
         const passwordInput = document.getElementById('admin_password');
+        const confirmInput = document.getElementById('admin_confirm_password');
 
         const fullname = fullnameInput.value.trim();
         const email = emailInput.value.trim();
         const phone = phoneInput.value.trim();
         const password = passwordInput.value;
 
-        // 1. Kiểm tra họ tên
+        // 1. Kiểm tra họ và tên
         if (fullname.length < 2 || fullname.length > 100) {
             alert('Họ và tên phải từ 2 đến 100 ký tự!');
             fullnameInput.focus();
@@ -94,28 +106,41 @@
         }
 
         // 2. Kiểm tra định dạng email
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             alert('Email không đúng định dạng!');
             emailInput.focus();
             e.preventDefault();
             return;
         }
 
-        // 3. Kiểm tra định dạng số điện thoại (nếu có nhập)
-        if (phone !== '' && !/^0\d{8,10}$/.test(phone)) {
-            alert('Số điện thoại không hợp lệ (phải bắt đầu bằng số 0 và gồm 9-11 chữ số)!');
+        // 3. Kiểm tra số điện thoại (nếu có nhập): số 0 + 9 - 10 chữ số
+        if (phone !== '' && !/^0\d{9,10}$/.test(phone)) {
+            alert('Số điện thoại không hợp lệ (bắt đầu bằng số 0, gồm 10 - 11 chữ số)!');
             phoneInput.focus();
             e.preventDefault();
             return;
         }
 
-        // 4. Kiểm tra mật khẩu mới (chỉ kiểm tra nếu người dùng có nhập)
-        if (password !== '' && password.length < 6) {
-            alert('Mật khẩu mới phải có ít nhất 6 ký tự!');
-            passwordInput.focus();
-            e.preventDefault();
-            return;
+        // 4. Đổi mật khẩu (chỉ khi có nhập mật khẩu mới)
+        if (password !== '') {
+            if (oldPasswordInput.value === '') {
+                alert('Vui lòng nhập mật khẩu hiện tại!');
+                oldPasswordInput.focus();
+                e.preventDefault();
+                return;
+            }
+            if (password.length < 6) {
+                alert('Mật khẩu mới phải có ít nhất 6 ký tự!');
+                passwordInput.focus();
+                e.preventDefault();
+                return;
+            }
+            if (password !== confirmInput.value) {
+                alert('Mật khẩu nhập lại không khớp!');
+                confirmInput.focus();
+                e.preventDefault();
+                return;
+            }
         }
 
         fullnameInput.value = fullname;

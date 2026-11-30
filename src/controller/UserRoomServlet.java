@@ -21,7 +21,7 @@ public class UserRoomServlet extends HttpServlet {
         request.setAttribute("roomList", new RoomBO().getAvailableRooms(user.getGender()));
         // co don hieu luc roi thi JSP an nut "Dang ky"
         request.setAttribute("activeRegistration", new RegistrationBO().getActiveRegistration(user.getId()));
-        request.getRequestDispatcher("/user/rooms.jsp").forward(request, response);
+        request.getRequestDispatcher("/user/room_register.jsp").forward(request, response);
     }
 
     protected void doPost(HttpServletRequest request, HttpServletResponse response)

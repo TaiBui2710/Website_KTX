@@ -100,4 +100,33 @@ public class Registration {
     public boolean isActive(LocalDate today){
         return "pending".equals(status) || ("approved".equals(status) && checkOutDate != null && !checkOutDate.isBefore(today));
     }
+
+    // ===== THEM (ghep giao dien): gia phong lay tu JOIN rooms + cac chuoi de JSP in ra =====
+    private long price;
+
+    public long getPrice() { return price; }
+    public void setPrice(long price) { this.price = price; }
+
+    public String getRoomText() { return building + " - Phòng " + roomNumber; }
+    public String getPriceText() { return util.FormatUtil.money(price) + " / tháng"; }
+    public String getCheckInText() { return util.FormatUtil.date(checkInDate); }
+    public String getCheckOutText() { return util.FormatUtil.date(checkOutDate); }
+    public String getCreatedAtText() { return util.FormatUtil.dateTime(createdAt); }
+
+    // "01/09/2026 - 20/12/2026", chua duyet thi chua co ngay
+    public String getStayText() {
+        if (checkInDate == null) return "Chưa xếp lịch";
+        return getCheckInText() + " - " + getCheckOutText();
+    }
+
+    // JSP khong truyen duoc tham so -> dung ham nay thay cho isActive(LocalDate.now())
+    public boolean isActiveToday() { return isActive(java.time.LocalDate.now()); }
+
+    public String getStatusLabel() {
+        if ("pending".equals(status)) return "Chờ duyệt";
+        if ("approved".equals(status)) return "Đã duyệt";
+        if ("rejected".equals(status)) return "Từ chối";
+        if ("cancelled".equals(status)) return "Đã hủy";
+        return status;
+    }
 }

@@ -71,4 +71,17 @@ public class Post {
     public void setAuthorName(String authorName) {
         this.authorName = authorName;
     }
+
+    // ===== THEM (ghep giao dien) =====
+    public String getCreatedAtText() {
+        return createdAt == null ? "" : util.FormatUtil.date(createdAt.toLocalDate());
+    }
+
+    public String getCategoryLabel() {
+        if ("news".equals(category)) return "Tin tức";
+        if ("notice".equals(category)) return "Thông báo";
+        if ("rule".equals(category)) return "Nội quy";
+        if ("form".equals(category)) return "Biểu mẫu";
+        return category;
+    }
 }

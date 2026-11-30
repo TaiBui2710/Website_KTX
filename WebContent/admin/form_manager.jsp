@@ -1,19 +1,24 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /admin/PostServlet?type=form. Nhan: postList (chi bieu mau). Luu = POST multipart action=save, category=form --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body>
 
 <div class="page-wrapper">
     <div class="page-header">
-        <h3>Quản Lý Kho Form Mẫu Đơn (PDF)</h3>
-        <button type="button" class="btn btn-blue" onclick="openAddForm()">+ Thêm mẫu đơn PDF</button>
+        <h3>Quản Lý Kho Form Mẫu Đơn (PDF / Word)</h3>
+        <button type="button" class="btn btn-blue" onclick="openAddForm()">+ Thêm mẫu đơn</button>
     </div>
+
+    <jsp:include page="/layouts/message.jsp" />
 
     <div class="table-card">
         <table class="admin-table">
@@ -27,20 +32,36 @@
                 </tr>
             </thead>
             <tbody>
+            <c:forEach var="p" items="${postList}">
                 <tr>
-                    <td>1</td>
-                    <td><strong>Đơn xin đăng ký ở nội trú Ký túc xá</strong></td>
-                    <td>Dành cho tân sinh viên và sinh viên các khóa đăng ký mới</td>
-                    <td><a href="${pageContext.request.contextPath}/assets/pdf/don-dang-ky-noi-tru.pdf" target="_blank" class="pdf-link">Xem PDF ↗</a></td>
+                    <td>${p.id}</td>
+                    <td><strong><c:out value="${p.title}" /></strong>
+                        <c:if test="${not p.published}"><br><span class="badge badge-maintenance">Đang ẩn</span></c:if></td>
+                    <td><c:out value="${p.content}" /></td>
+                    <td>
+                        <c:if test="${not empty p.fileUrl}">
+                            <a href="${ctx}/${p.fileUrl}" target="_blank" class="pdf-link">Xem file ↗</a>
+                        </c:if>
+                    </td>
                     <td class="action-btns">
                         <button type="button" class="btn-sm btn-edit"
-                                data-id="1"
-                                data-title="Đơn xin đăng ký ở nội trú Ký túc xá"
-                                data-desc="Dành cho tân sinh viên và sinh viên các khóa đăng ký mới"
+                                data-id="${p.id}"
+                                data-title="${fn:escapeXml(p.title)}"
+                                data-desc="${fn:escapeXml(p.content)}"
                                 onclick="openEditForm(this)">Sửa</button>
-                        <button type="button" class="btn-sm btn-delete" onclick="return confirm('Xóa mẫu đơn này?')">Xóa</button>
+                        <form method="post" action="${ctx}/admin/PostServlet" style="display:inline"
+                              onsubmit="return confirm('Xóa mẫu đơn này?')">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="type" value="form">
+                            <input type="hidden" name="id" value="${p.id}">
+                            <button type="submit" class="btn-sm btn-delete">Xóa</button>
+                        </form>
                     </td>
                 </tr>
+            </c:forEach>
+            <c:if test="${empty postList}">
+                <tr><td colspan="5" style="text-align: center;">Chưa có biểu mẫu nào.</td></tr>
+            </c:if>
             </tbody>
         </table>
     </div>
@@ -52,8 +73,11 @@
             <h4 id="formModalTitle">Thêm Mẫu Đơn Mới</h4>
             <button type="button" class="btn-close" onclick="closeModal('formModal')">✕</button>
         </div>
-        <form id="pdfForm" method="POST" enctype="multipart/form-data">
-            <input type="hidden" name="id" id="form_id">
+        <form id="pdfForm" method="POST" enctype="multipart/form-data" action="${ctx}/admin/PostServlet">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="category" value="form">
+            <input type="hidden" name="published" value="on">
+            <input type="hidden" name="id" id="form_id">   <%-- rong = them moi --%>
 
             <div class="form-group">
                 <label>Tên mẫu đơn *</label>
@@ -61,11 +85,11 @@
             </div>
             <div class="form-group">
                 <label>Mô tả ngắn gọn *</label>
-                <textarea name="description" id="form_desc" rows="3" required></textarea>
+                <textarea name="content" id="form_desc" rows="3" required></textarea>
             </div>
             <div class="form-group">
-                <label>Tải lên file PDF mẫu đơn *</label>
-                <input type="file" name="pdfFile" id="form_file" accept=".pdf" required>
+                <label>File mẫu đơn (.pdf, .doc, .docx - tối đa 5MB) <small id="fileHint"></small></label>
+                <input type="file" name="file" id="form_file" accept=".pdf,.doc,.docx">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn" onclick="closeModal('formModal')">Hủy</button>
@@ -83,17 +107,16 @@
     function openAddForm() {
         document.getElementById('formModalTitle').innerText = 'Thêm Mẫu Đơn Mới';
         const form = document.getElementById('pdfForm');
-        form.action = 'add-form';
         form.reset();
         document.getElementById('form_id').value = '';
         document.getElementById('form_file').required = true;
+        document.getElementById('fileHint').innerText = '*';
         document.getElementById('formModal').classList.add('show');
     }
 
     function openEditForm(btn) {
         document.getElementById('formModalTitle').innerText = 'Cập Nhật Mẫu Đơn';
         const form = document.getElementById('pdfForm');
-        form.action = 'update-form';
 
         document.getElementById('form_id').value = btn.dataset.id || '';
         document.getElementById('form_title').value = btn.dataset.title || '';
@@ -101,23 +124,24 @@
 
         document.getElementById('form_file').value = '';
         document.getElementById('form_file').required = false;
+        document.getElementById('fileHint').innerText = '(bỏ trống = giữ file cũ)';
 
         document.getElementById('formModal').classList.add('show');
     }
 
-    // Kiểm tra định dạng và dung lượng file PDF
+    // Kiểm tra định dạng và dung lượng file (khớp PostBO + @MultipartConfig 5MB)
     document.getElementById('form_file').addEventListener('change', function () {
         const file = this.files[0];
         if (!file) return;
 
-        if (file.type !== 'application/pdf') {
-            alert('Vui lòng chỉ chọn tệp định dạng PDF!');
+        if (!/\.(pdf|docx?)$/i.test(file.name)) {
+            alert('Chỉ nhận file .pdf, .doc, .docx!');
             this.value = '';
             return;
         }
 
-        if (file.size > 10 * 1024 * 1024) {
-            alert('Dung lượng file PDF không được vượt quá 10MB!');
+        if (file.size > 5 * 1024 * 1024) {
+            alert('Dung lượng file không được vượt quá 5MB!');
             this.value = '';
         }
     });

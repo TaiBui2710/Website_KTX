@@ -1,11 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /admin/UserServlet. Nhan: userList, keyword. POST action = update | delete --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body>
 
@@ -14,15 +17,18 @@
         <h3>Danh Sách Tài Khoản Hệ Thống (Users)</h3>
     </div>
 
-    <div class="filter-bar">
-        <input type="text" class="search-input" placeholder="Tìm theo username, MSSV, họ tên...">
-        <select>
+    <jsp:include page="/layouts/message.jsp" />
+
+    <%-- keyword: Servlet tim theo ho ten / username / MSSV; gioi tinh: loc ngay trong vong lap ben duoi --%>
+    <form class="filter-bar" method="get" action="${ctx}/admin/UserServlet">
+        <input type="text" class="search-input" name="keyword" value="${fn:escapeXml(keyword)}" placeholder="Tìm theo username, MSSV, họ tên...">
+        <select name="gender">
             <option value="">-- Lọc theo giới tính --</option>
-            <option value="male">Nam (male)</option>
-            <option value="female">Nữ (female)</option>
+            <option value="male" ${param.gender == 'male' ? 'selected' : ''}>Nam (male)</option>
+            <option value="female" ${param.gender == 'female' ? 'selected' : ''}>Nữ (female)</option>
         </select>
         <input type="submit" value="Tìm kiếm" class="btn find-btn">
-    </div>
+    </form>
 
     <div class="table-card">
         <table class="admin-table">
@@ -39,52 +45,46 @@
                 </tr>
             </thead>
             <tbody>
+            <c:forEach var="u" items="${userList}">
+                <c:if test="${empty param.gender or u.gender == param.gender}">
                 <tr>
-                    <td>2</td>
-                    <td><strong>sv001</strong></td>
-                    <td>2251010001</td>
-                    <td>Nguyễn Văn An</td>
-                    <td>Nam</td>
-                    <td>an.nv@sv.edu.vn</td>
-                    <td>0901000001</td>
+                    <td>${u.id}</td>
+                    <td><strong><c:out value="${u.username}" /></strong>
+                        <c:if test="${u.admin}"><br><span class="badge badge-available">admin</span></c:if></td>
+                    <td><c:out value="${empty u.studentCode ? '—' : u.studentCode}" /></td>
+                    <td><c:out value="${u.fullName}" /></td>
+                    <td>${u.genderText}</td>
+                    <td><c:out value="${u.email}" /></td>
+                    <td><c:out value="${u.phone}" /></td>
                     <td class="action-btns">
                         <button type="button" class="btn-sm btn-edit"
-                                data-id="2"
-                                data-username="sv001"
-                                data-studentcode="2251010001"
-                                data-fullname="Nguyễn Văn An"
-                                data-gender="male"
-                                data-email="an.nv@sv.edu.vn"
-                                data-phone="0901000001"
+                                data-id="${u.id}"
+                                data-username="${fn:escapeXml(u.username)}"
+                                data-studentcode="${fn:escapeXml(u.studentCode)}"
+                                data-fullname="${fn:escapeXml(u.fullName)}"
+                                data-gender="${u.gender}"
+                                data-email="${fn:escapeXml(u.email)}"
+                                data-phone="${fn:escapeXml(u.phone)}"
+                                data-address="${fn:escapeXml(u.address)}"
                                 onclick="openEditUser(this)">Sửa</button>
-                        <a href="${pageContext.request.contextPath}/admin/delete-user?id=2"
-                           class="btn-sm btn-delete"
-                           onclick="return confirm('Xóa tài khoản này?')">Xóa</a>
+                        <%-- admin khong tu xoa minh (UserBO cung chan) --%>
+                        <c:if test="${u.id != currentUser.id}">
+                            <form method="post" action="${ctx}/admin/UserServlet" style="display:inline"
+                                  data-name="${fn:escapeXml(u.username)}"
+                                  onsubmit="return confirm('Xóa tài khoản ' + this.dataset.name + '?')">
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="${u.id}">
+                                <input type="hidden" name="keyword" value="${fn:escapeXml(keyword)}">
+                                <button type="submit" class="btn-sm btn-delete">Xóa</button>
+                            </form>
+                        </c:if>
                     </td>
                 </tr>
-                <tr>
-                    <td>3</td>
-                    <td><strong>sv002</strong></td>
-                    <td>2251010002</td>
-                    <td>Trần Thị Bình</td>
-                    <td>Nữ</td>
-                    <td>binh.tt@sv.edu.vn</td>
-                    <td>0901000002</td>
-                    <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="3"
-                                data-username="sv002"
-                                data-studentcode="2251010002"
-                                data-fullname="Trần Thị Bình"
-                                data-gender="female"
-                                data-email="binh.tt@sv.edu.vn"
-                                data-phone="0901000002"
-                                onclick="openEditUser(this)">Sửa</button>
-                        <a href="${pageContext.request.contextPath}/admin/delete-user?id=3"
-                           class="btn-sm btn-delete"
-                           onclick="return confirm('Xóa tài khoản này?')">Xóa</a>
-                    </td>
-                </tr>
+                </c:if>
+            </c:forEach>
+            <c:if test="${empty userList}">
+                <tr><td colspan="8" style="text-align: center;">Không tìm thấy tài khoản nào.</td></tr>
+            </c:if>
             </tbody>
         </table>
     </div>
@@ -96,20 +96,22 @@
             <h4 id="editUserTitle">Cập Nhật Thông Tin User</h4>
             <button type="button" class="btn-close" onclick="closeModal('editUserModal')">✕</button>
         </div>
-        <form id="editUserForm" action="${pageContext.request.contextPath}/admin/update-user" method="POST">
+        <form id="editUserForm" action="${ctx}/admin/UserServlet" method="POST">
+            <input type="hidden" name="action" value="update">
             <input type="hidden" name="id" id="user_id">
+            <input type="hidden" name="keyword" value="${fn:escapeXml(keyword)}">
 
             <div class="form-group">
                 <label>Tên đăng nhập (Username)</label>
-                <input type="text" class="input-readonly" name="username" id="user_username" readonly>
+                <input type="text" class="input-readonly" id="user_username" readonly>
             </div>
             <div class="form-group">
-                <label>Mã số sinh viên (student_code)</label>
-                <input type="text" name="student_code" id="user_student_code" maxlength="20">
+                <label>Mã số sinh viên (để trống với tài khoản admin)</label>
+                <input type="text" name="studentCode" id="user_student_code" maxlength="20">
             </div>
             <div class="form-group">
-                <label>Họ và tên (full_name) *</label>
-                <input type="text" name="full_name" id="user_full_name" maxlength="100" required>
+                <label>Họ và tên *</label>
+                <input type="text" name="fullName" id="user_full_name" maxlength="100" required>
             </div>
             <div class="form-group">
                 <label>Giới tính (gender)</label>
@@ -126,6 +128,10 @@
             <div class="form-group">
                 <label>Số điện thoại (phone)</label>
                 <input type="text" name="phone" id="user_phone" maxlength="15">
+            </div>
+            <div class="form-group">
+                <label>Địa chỉ thường trú</label>
+                <input type="text" name="address" id="user_address" maxlength="255">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn" onclick="closeModal('editUserModal')">Hủy</button>
@@ -151,6 +157,7 @@
         document.getElementById('user_gender').value = btn.dataset.gender || '';
         document.getElementById('user_email').value = btn.dataset.email || '';
         document.getElementById('user_phone').value = btn.dataset.phone || '';
+        document.getElementById('user_address').value = btn.dataset.address || '';
 
         document.getElementById('editUserModal').classList.add('show');
     }
@@ -168,8 +175,8 @@
         const phone = phoneInput.value.trim();
 
         // 1. Kiểm tra MSSV (nếu có nhập: chỉ chữ/số, tối đa 20 ký tự)
-        if (studentCode !== '' && !/^[A-Za-z0-9]{5,20}$/.test(studentCode)) {
-            alert('Mã số sinh viên chỉ gồm chữ và số (5 - 20 ký tự)!');
+        if (studentCode !== '' && !/^\d{6,20}$/.test(studentCode)) {
+            alert('Mã số sinh viên chỉ gồm chữ số (6 - 20 số)!');
             studentCodeInput.focus();
             e.preventDefault();
             return;
@@ -193,8 +200,8 @@
         }
 
         // 4. Kiểm tra định dạng Số điện thoại (nếu có nhập)
-        if (phone !== '' && !/^0\d{8,10}$/.test(phone)) {
-            alert('Số điện thoại không hợp lệ (phải bắt đầu bằng số 0 và gồm 9 - 11 chữ số)!');
+        if (phone !== '' && !/^0\d{9,10}$/.test(phone)) {
+            alert('Số điện thoại không hợp lệ (bắt đầu bằng số 0, gồm 10 - 11 chữ số)!');
             phoneInput.focus();
             e.preventDefault();
             return;

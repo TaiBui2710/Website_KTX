@@ -1,12 +1,15 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /user/RoomServlet. Nhan: roomList (phong dung gioi tinh, con cho), activeRegistration --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/user.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/user.css">
 </head>
 <body>
 
@@ -15,14 +18,13 @@
         <h3>Danh Sách Phòng Đang Mở Đăng Ký</h3>
     </div>
 
-    <c:if test="${not empty success}">
-        <div style="background:#dcfce7; color:#166534; padding:10px 14px; border-radius:6px; margin-bottom:15px;">
-            ${success}
-        </div>
-    </c:if>
-    <c:if test="${not empty error}">
-        <div style="background:#fee2e2; color:#991b1b; padding:10px 14px; border-radius:6px; margin-bottom:15px;">
-            ${error}
+    <jsp:include page="/layouts/message.jsp" />
+
+    <%-- da co don con hieu luc -> khong dang ky them (RegistrationBO cung chan) --%>
+    <c:if test="${not empty activeRegistration}">
+        <div style="background:#fef9c3; color:#854d0e; padding:10px 14px; border-radius:6px; margin-bottom:15px;">
+            Bạn đang có đơn #${activeRegistration.id} (<c:out value="${activeRegistration.roomText}" />, ${activeRegistration.statusLabel}).
+            Mỗi sinh viên chỉ có 1 đơn còn hiệu lực — xem chi tiết ở mục Trang chủ.
         </div>
     </c:if>
 
@@ -39,60 +41,31 @@
     <div class="room-select-grid" id="roomGrid">
         <%-- Đổ dữ liệu động từ view v_room_occupancy qua Servlet --%>
         <c:forEach var="r" items="${roomList}">
-            <div class="room-card" data-room="${r.roomNumber}" data-building="${r.building}">
+            <div class="room-card" data-room="${fn:escapeXml(r.roomNumber)}" data-building="${fn:escapeXml(r.building)}">
                 <div>
                     <div class="room-card-top">
-                        <span class="room-name">${r.building} - Phòng ${r.roomNumber}</span>
+                        <span class="room-name"><c:out value="${r.building}" /> - Phòng <c:out value="${r.roomNumber}" /></span>
                         <span class="badge badge-available">Còn trống: ${r.available} / ${r.capacity}</span>
                     </div>
                     <ul class="room-info-list">
                         <li><strong>Dành cho:</strong> ${r.genderType == 'male' ? 'Sinh viên Nam (male)' : 'Sinh viên Nữ (female)'}</li>
-                        <li><strong>Mô tả:</strong> ${not empty r.description ? r.description : 'Phòng tiêu chuẩn KTX'}</li>
+                        <li><strong>Mô tả:</strong> <c:out value="${not empty r.description ? r.description : 'Phòng tiêu chuẩn KTX'}" /></li>
                     </ul>
                 </div>
                 <div>
-                    <div class="room-cost">${r.price}đ / tháng</div>
-                    <button type="button" class="btn btn-blue btn-full"
-                            onclick="openRegModal('${r.id}', '${r.roomNumber}')">Đăng ký phòng này</button>
+                    <div class="room-cost">${r.priceText} / tháng</div>
+                    <c:if test="${empty activeRegistration}">
+                        <button type="button" class="btn btn-blue btn-full"
+                                data-id="${r.id}" data-room="${fn:escapeXml(r.roomNumber)}"
+                                onclick="openRegModal(this.dataset.id, this.dataset.room)">Đăng ký phòng này</button>
+                    </c:if>
                 </div>
             </div>
         </c:forEach>
 
-        <%-- Dữ liệu mẫu hiển thị khi chưa truyền roomList từ Servlet --%>
         <c:if test="${empty roomList}">
-            <div class="room-card" data-room="A101" data-building="Tòa A">
-                <div>
-                    <div class="room-card-top">
-                        <span class="room-name">Tòa A - Phòng A101</span>
-                        <span class="badge badge-available">Còn trống: 3 / 4</span>
-                    </div>
-                    <ul class="room-info-list">
-                        <li><strong>Dành cho:</strong> Sinh viên Nam (male)</li>
-                        <li><strong>Mô tả:</strong> Phòng 4 người, điều hòa, WC riêng</li>
-                    </ul>
-                </div>
-                <div>
-                    <div class="room-cost">500.000đ / tháng</div>
-                    <button type="button" class="btn btn-blue btn-full" onclick="openRegModal('1', 'A101')">Đăng ký phòng này</button>
-                </div>
-            </div>
-
-            <div class="room-card" data-room="A102" data-building="Tòa A">
-                <div>
-                    <div class="room-card-top">
-                        <span class="room-name">Tòa A - Phòng A102</span>
-                        <span class="badge badge-available">Còn trống: 7 / 8</span>
-                    </div>
-                    <ul class="room-info-list">
-                        <li><strong>Dành cho:</strong> Sinh viên Nam (male)</li>
-                        <li><strong>Mô tả:</strong> Phòng 8 người, quạt, WC chung</li>
-                    </ul>
-                </div>
-                <div>
-                    <div class="room-cost">250.000đ / tháng</div>
-                    <button type="button" class="btn btn-blue btn-full" onclick="openRegModal('2', 'A102')">Đăng ký phòng này</button>
-                </div>
-            </div>
+            <p>Hiện không còn phòng trống phù hợp với giới tính của bạn
+               (hoặc bạn chưa khai giới tính trong Hồ sơ cá nhân).</p>
         </c:if>
     </div>
 </div>
@@ -104,8 +77,8 @@
             <h4 id="regModalTitle">Đăng Ký Phòng</h4>
             <button type="button" class="btn-close" onclick="closeModal('regRoomModal')">✕</button>
         </div>
-        <form id="regRoomForm" action="${pageContext.request.contextPath}/user/register-room" method="POST">
-            <input type="hidden" name="room_id" id="reg_room_id">
+        <form id="regRoomForm" action="${ctx}/user/RoomServlet" method="POST">
+            <input type="hidden" name="roomId" id="reg_room_id">
 
             <div class="form-group">
                 <label>Ghi chú gửi Ban Quản Lý (note - Tùy chọn)</label>

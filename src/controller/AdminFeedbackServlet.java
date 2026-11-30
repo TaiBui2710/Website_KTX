@@ -20,7 +20,7 @@ public class AdminFeedbackServlet extends HttpServlet {
         if (status == null) status = "new";                    // "" = tat ca
         request.setAttribute("status", status);
         request.setAttribute("feedbackList", new FeedbackBO().getFeedbackList(status));
-        request.getRequestDispatcher("/admin/feedbacks.jsp").forward(request, response);
+        request.getRequestDispatcher("/admin/feedback_manager.jsp").forward(request, response);
     }
 
     protected void doPost(HttpServletRequest request, HttpServletResponse response)

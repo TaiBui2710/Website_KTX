@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import model.bean.Registration;
 
 public class RegistrationDAO {
-    private static final String SELECT_REG = "select g.*, u.full_name, u.student_code, r.room_number, r.building from registrations g" + " join users u on u.id = g.user_id join rooms r on r.id = g.room_id ";
+    private static final String SELECT_REG = "select g.*, u.full_name, u.student_code, r.room_number, r.building, r.price from registrations g" + " join users u on u.id = g.user_id join rooms r on r.id = g.room_id ";
     
     private Registration mapRegistration(ResultSet rs) throws SQLException{
         Registration g = new Registration();
@@ -26,6 +26,7 @@ public class RegistrationDAO {
         g.setStudentCode(rs.getString("student_code"));
         g.setRoomNumber(rs.getString("room_number"));
         g.setBuilding(rs.getString("building"));
+        g.setPrice(rs.getLong("price"));
         return g;
     }
 
@@ -96,5 +97,11 @@ public class RegistrationDAO {
     public int countByStatus(String status)
     {
         return DBConnect.count("select count(*) from registrations where status=?", status);
+    }
+
+    // ===== THEM: admin huy don (dang cho, hoac da duyet) kem ly do =====
+    public boolean cancelByAdmin(int id, String adminNote) {
+        return DBConnect.executeUpdate("update registrations set status='cancelled', admin_note=?"
+            + " where id=? and status in ('pending', 'approved')", adminNote, id) == 1;
     }
 }

@@ -14,67 +14,59 @@ import model.bo.PostBO;
 import util.UploadUtil;
 import util.WebUtil;
 
+// 2 trang dung chung 1 Servlet:
+//   /admin/PostServlet            -> admin/notice_manager.jsp (tin tuc, thong bao, noi quy)
+//   /admin/PostServlet?type=form  -> admin/form_manager.jsp   (bieu mau, co upload file)
+// them / sua lam trong hop thoai (modal) cua chinh trang danh sach
 @WebServlet("/admin/PostServlet")
 @MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)   // file toi da 5MB
 public class AdminPostServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
-    // GET: ?action=add | ?action=edit&id=.. | khong co action = danh sach
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        PostBO postBO = new PostBO();
-        String action = WebUtil.trim(request.getParameter("action"));
-
-        if (action.equals("add") || action.equals("edit")) {
-            Post post = new Post();                             // them moi: form trong
-            post.setCategory(WebUtil.trim(request.getParameter("category")).equals("form") ? "form" : "news");
-            if (action.equals("edit")) {
-                post = postBO.getPostById(WebUtil.toInt(request.getParameter("id")));
-                if (post == null) {
-                    WebUtil.redirect(request, response, "/admin/PostServlet", "loi", "Không tìm thấy bài viết!");
-                    return;
-                }
-            }
-            request.setAttribute("post", post);
-            request.getRequestDispatcher("/admin/post-form.jsp").forward(request, response);
-            return;
-        }
-
-        request.setAttribute("postList", postBO.getAllPosts());
-        request.getRequestDispatcher("/admin/posts.jsp").forward(request, response);
+        boolean form = "form".equals(request.getParameter("type"));
+        request.setAttribute("postList", new PostBO().getPostsForAdmin(form));
+        request.getRequestDispatcher(form ? "/admin/form_manager.jsp" : "/admin/notice_manager.jsp")
+               .forward(request, response);
     }
 
-    // POST: action=save (them/sua, form multipart co o chon file) | action=delete
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         PostBO postBO = new PostBO();
+
+        // 1. doc o chon file - CHI khi form la multipart (form Thong bao khong co o file)
+        Part part = null;
+        String contentType = request.getContentType();
+        if (contentType != null && contentType.toLowerCase().startsWith("multipart/")) {
+            try {
+                part = request.getPart("file");
+            } catch (Exception e) {                                     // file qua 5MB
+                WebUtil.redirect(request, response, "/admin/PostServlet?type=form", "loi", "File tải lên tối đa 5MB!");
+                return;
+            }
+        }
+
         String action = WebUtil.trim(request.getParameter("action"));
+        String back = "form".equals(request.getParameter("category")) || "form".equals(request.getParameter("type"))
+                    ? "/admin/PostServlet?type=form" : "/admin/PostServlet";
 
         if (action.equals("delete")) {
             String loi = postBO.deletePost(WebUtil.toInt(request.getParameter("id")));
-            if (loi == null) WebUtil.redirect(request, response, "/admin/PostServlet", "ok", "Đã xóa bài viết!");
-            else WebUtil.redirect(request, response, "/admin/PostServlet", "loi", loi);
-            return;
-        }
-
-        // 1. doc o chon file (file qua 5MB -> Tomcat nem loi ngay tai day)
-        Part part;
-        try {
-            part = request.getPart("file");
-        } catch (Exception e) {
-            WebUtil.redirect(request, response, "/admin/PostServlet", "loi", "File tải lên tối đa 5MB!");
+            if (loi == null) WebUtil.redirect(request, response, back, "ok", "Đã xóa!");
+            else WebUtil.redirect(request, response, back, "loi", loi);
             return;
         }
 
         // 2. gom du lieu form vao Post
         User user = (User) request.getAttribute("currentUser");
         Post post = new Post();
-        post.setId(WebUtil.toInt(request.getParameter("id")));          // input hidden, 0 = them moi
+        post.setId(WebUtil.toInt(request.getParameter("id")));          // input hidden, 0 / rong = them moi
         post.setTitle(WebUtil.trim(request.getParameter("title")));
         post.setContent(WebUtil.trim(request.getParameter("content")));
         post.setCategory(WebUtil.trim(request.getParameter("category")));
-        post.setPublished("on".equals(request.getParameter("published")));   // checkbox
-        post.setAuthorId(user.getId());                                // chi dung khi them moi
+        post.setPublished(request.getParameter("published") != null);  // checkbox: co tick moi gui len
+        post.setAuthorId(user.getId());
         String fileName = UploadUtil.getFileName(part);                  // "" = khong chon file moi
 
         // 3. kiem tra truoc -> dung moi luu file -> roi moi ghi CSDL
@@ -86,14 +78,8 @@ public class AdminPostServlet extends HttpServlet {
         }
         if (loi == null) loi = postBO.savePost(post);
 
-        if (loi != null) {
-            // loi: quay lai form, giu nguyen du lieu da nhap (file phai chon lai)
-            request.setAttribute("thongbao", loi);
-            request.setAttribute("post", post);
-            request.getRequestDispatcher("/admin/post-form.jsp").forward(request, response);
-            return;
-        }
-        WebUtil.redirect(request, response, "/admin/PostServlet", "ok",
-                post.getId() == 0 ? "Đã thêm bài: " + post.getTitle() : "Đã cập nhật bài: " + post.getTitle());
+        if (loi == null) WebUtil.redirect(request, response, back, "ok",
+                (post.getId() == 0 ? "Đã thêm: " : "Đã cập nhật: ") + post.getTitle());
+        else WebUtil.redirect(request, response, back, "loi", loi);
     }
 }

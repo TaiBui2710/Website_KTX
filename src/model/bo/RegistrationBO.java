@@ -3,6 +3,7 @@ package model.bo;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import model.bean.PaymentPeriod;
 import model.bean.Registration;
 import model.bean.Room;
 import model.bean.User;
@@ -102,5 +103,42 @@ public class RegistrationBO {
         if (!"pending".equals(reg.getStatus())) return "Đơn này đã được xử lý!";
         if (!registrationDAO.reject(registrationId, adminNote.trim())) return "Từ chối thất bại!";
         return null;
+    }
+
+    // ===== THEM: admin huy don (vd sinh vien bo o giua chung), bat buoc co ly do =====
+    public String cancelByAdmin(int registrationId, String adminNote) {
+        if (adminNote.isEmpty()) return "Vui lòng nhập lý do hủy đơn!";
+        if (adminNote.length() > 255) return "Lý do tối đa 255 ký tự!";
+        Registration reg = registrationDAO.getRegistrationById(registrationId);
+        if (reg == null) return "Không tìm thấy đơn!";
+        if (!reg.isActive(LocalDate.now())) return "Đơn này đã kết thúc, không thể hủy!";
+        if (requestDAO.getPendingRequest(reg.getId()) != null)
+            return "Đơn đang có yêu cầu chờ xử lý, hãy xử lý yêu cầu đó trước!";
+        if (!registrationDAO.cancelByAdmin(registrationId, adminNote)) return "Hủy đơn thất bại!";
+        return null;
+    }
+
+    // ===== THEM: dot dong tien phong (giao dien co o "Dem nguoc han dong tien") =====
+    // moi dot PAYMENT_PERIOD_MONTHS thang, tinh tu ngay nhan phong; so tien = gia phong x so thang
+    public static final int PAYMENT_PERIOD_MONTHS = 4;
+
+    // dot chua ngay "today" (chua den ngay nhan phong thi la dot 1); don chua duyet -> null
+    public PaymentPeriod getPaymentPeriod(Registration reg, LocalDate today) {
+        if (reg == null || !"approved".equals(reg.getStatus()) || reg.getCheckInDate() == null) return null;
+        LocalDate start = reg.getCheckInDate();
+        LocalDate checkOut = reg.getCheckOutDate();
+        int number = 1;
+        while (start.plusMonths(PAYMENT_PERIOD_MONTHS).isBefore(checkOut)
+                && !start.plusMonths(PAYMENT_PERIOD_MONTHS).isAfter(today)) {
+            start = start.plusMonths(PAYMENT_PERIOD_MONTHS);
+            number++;
+        }
+        LocalDate end = start.plusMonths(PAYMENT_PERIOD_MONTHS);
+        boolean last = !end.isBefore(checkOut);
+        if (last) end = checkOut;                                   // dot cuoi ket thuc o ngay tra phong
+        int months = (int) ChronoUnit.MONTHS.between(start, end);
+        if (start.plusMonths(months).isBefore(end)) months++;       // le ngay -> tinh tron 1 thang
+        if (months < 1) months = 1;
+        return new PaymentPeriod(number, start, end, months, reg.getPrice() * months, last);
     }
 }

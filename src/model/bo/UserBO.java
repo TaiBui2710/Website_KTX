@@ -98,4 +98,24 @@ public class UserBO {
         if (!userDAO.deleteUser(targetId)) return "Xóa thất bại, vui lòng thử lại!";
         return null;
     }
+
+    // ===== THEM: admin sua thong tin 1 tai khoan (trang Quan ly nguoi dung) =====
+    public String updateUserByAdmin(User form) {
+        User target = userDAO.getUserById(form.getId());
+        if (target == null) return "Không tìm thấy tài khoản!";
+        if (form.getStudentCode() != null && form.getStudentCode().isEmpty()) form.setStudentCode(null); // "" -> NULL (cot UNIQUE)
+        if (form.getAddress() == null) form.setAddress(target.getAddress());   // form khong co o dia chi -> giu nguyen
+        String loi = checkProfile(form, target.getId());
+        if (loi != null) return loi;
+        if (!target.isAdmin()) {
+            if (form.getStudentCode() == null || !form.getStudentCode().matches("\\d{6,20}")) return "MSSV không hợp lệ!";
+            if (form.getGender() == null) return "Vui lòng chọn giới tính!";
+        }
+        if (form.getStudentCode() != null && userDAO.isExist("student_code", form.getStudentCode(), target.getId()))
+            return "MSSV đã được dùng cho tài khoản khác!";
+        if (!Objects.equals(target.getGender(), form.getGender())
+                && registrationDAO.getActiveRegistration(target.getId()) != null)
+            return "Sinh viên đang có đơn đăng ký phòng, không thể đổi giới tính!";
+        return userDAO.updateUserByAdmin(form) ? null : "Cập nhật thất bại, vui lòng thử lại!";
+    }
 }

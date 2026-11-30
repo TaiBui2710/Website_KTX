@@ -1,11 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /admin/RoomServlet. Nhan: roomList. Them/sua trong hop thoai, POST action=save; xoa POST action=delete --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body>
 
@@ -15,25 +18,26 @@
         <button type="button" class="btn btn-blue" onclick="openAddRoom()">+ Thêm phòng mới</button>
     </div>
 
-    <div class="filter-bar">
-        <input type="text" class="search-input" placeholder="Tìm số phòng (VD: A101)...">
-        <select>
+    <jsp:include page="/layouts/message.jsp" />
+
+    <form class="filter-bar" method="get" action="${ctx}/admin/RoomServlet">
+        <select name="building">
             <option value="">-- Lọc theo Tòa nhà --</option>
-            <option value="Tòa A">Tòa A</option>
-            <option value="Tòa B">Tòa B</option>
+            <option value="Tòa A" ${param.building == 'Tòa A' ? 'selected' : ''}>Tòa A</option>
+            <option value="Tòa B" ${param.building == 'Tòa B' ? 'selected' : ''}>Tòa B</option>
         </select>
-        <select>
+        <select name="genderType">
             <option value="">-- Lọc theo Giới tính --</option>
-            <option value="male">Phòng Nam (male)</option>
-            <option value="female">Phòng Nữ (female)</option>
+            <option value="male" ${param.genderType == 'male' ? 'selected' : ''}>Phòng Nam (male)</option>
+            <option value="female" ${param.genderType == 'female' ? 'selected' : ''}>Phòng Nữ (female)</option>
         </select>
-        <select>
+        <select name="status">
             <option value="">-- Lọc theo Trạng thái --</option>
-            <option value="open">Đang mở (open)</option>
-            <option value="closed">Đang đóng (closed)</option>
+            <option value="open" ${param.status == 'open' ? 'selected' : ''}>Đang mở (open)</option>
+            <option value="closed" ${param.status == 'closed' ? 'selected' : ''}>Đang đóng (closed)</option>
         </select>
         <input type="submit" value="Tìm kiếm" class="btn find-btn">
-    </div>
+    </form>
 
     <div class="table-card">
         <table class="admin-table">
@@ -51,56 +55,44 @@
                 </tr>
             </thead>
             <tbody>
+            <c:forEach var="r" items="${roomList}">
                 <tr>
-                    <td><strong>A101</strong></td>
-                    <td>Tòa A</td>
-                    <td>Nam</td>
-                    <td>1 / 4</td>
-                    <td><strong>3</strong></td>
-                    <td class="text-price">500.000đ</td>
-                    <td><span class="badge badge-available">Đang mở</span></td>
-                    <td>Phòng 4 người, điều hòa, WC riêng</td>
+                    <td><strong><c:out value="${r.roomNumber}" /></strong></td>
+                    <td><c:out value="${r.building}" /></td>
+                    <td>${r.genderText}</td>
+                    <td>${r.occupied} / ${r.capacity}</td>
+                    <td><strong>${r.available}</strong></td>
+                    <td class="text-price">${r.priceText}</td>
+                    <td>
+                        <c:choose>
+                            <c:when test="${r.status == 'open'}"><span class="badge badge-available">Đang mở</span></c:when>
+                            <c:otherwise><span class="badge badge-maintenance">Đang đóng</span></c:otherwise>
+                        </c:choose>
+                    </td>
+                    <td><c:out value="${r.description}" /></td>
                     <td class="action-btns">
                         <button type="button" class="btn-sm btn-edit"
-                                data-id="1"
-                                data-roomnumber="A101"
-                                data-building="Tòa A"
-                                data-gendertype="male"
-                                data-capacity="4"
-                                data-price="500000"
-                                data-status="open"
-                                data-description="Phòng 4 người, điều hòa, WC riêng"
+                                data-id="${r.id}"
+                                data-roomnumber="${fn:escapeXml(r.roomNumber)}"
+                                data-building="${fn:escapeXml(r.building)}"
+                                data-gendertype="${r.genderType}"
+                                data-capacity="${r.capacity}"
+                                data-price="${r.price}"
+                                data-status="${r.status}"
+                                data-description="${fn:escapeXml(r.description)}"
                                 onclick="openEditRoom(this)">Sửa</button>
-                        <a href="${pageContext.request.contextPath}/admin/delete-room?id=1"
-                           class="btn-sm btn-delete"
-                           onclick="return confirm('Xóa phòng A101?')">Xóa</a>
+                        <form method="post" action="${ctx}/admin/RoomServlet" style="display:inline"
+                              onsubmit="return confirm('Xóa phòng ' + this.dataset.room + '?')" data-room="${fn:escapeXml(r.roomNumber)}">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="${r.id}">
+                            <button type="submit" class="btn-sm btn-delete">Xóa</button>
+                        </form>
                     </td>
                 </tr>
-                <tr>
-                    <td><strong>B102</strong></td>
-                    <td>Tòa B</td>
-                    <td>Nữ</td>
-                    <td>0 / 8</td>
-                    <td><strong>8</strong></td>
-                    <td class="text-price">250.000đ</td>
-                    <td><span class="badge badge-maintenance">Đang đóng</span></td>
-                    <td>Phòng 8 người, đang sửa chữa</td>
-                    <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="4"
-                                data-roomnumber="B102"
-                                data-building="Tòa B"
-                                data-gendertype="female"
-                                data-capacity="8"
-                                data-price="250000"
-                                data-status="closed"
-                                data-description="Phòng 8 người, đang sửa chữa"
-                                onclick="openEditRoom(this)">Sửa</button>
-                        <a href="${pageContext.request.contextPath}/admin/delete-room?id=4"
-                           class="btn-sm btn-delete"
-                           onclick="return confirm('Xóa phòng B102?')">Xóa</a>
-                    </td>
-                </tr>
+            </c:forEach>
+            <c:if test="${empty roomList}">
+                <tr><td colspan="9" style="text-align: center;">Không có phòng nào.</td></tr>
+            </c:if>
             </tbody>
         </table>
     </div>
@@ -112,12 +104,13 @@
             <h4 id="roomModalTitle">Thêm Phòng Mới</h4>
             <button type="button" class="btn-close" onclick="closeModal('roomModal')">✕</button>
         </div>
-        <form id="roomForm" method="POST">
-            <input type="hidden" name="id" id="room_id">
+        <form id="roomForm" method="POST" action="${ctx}/admin/RoomServlet">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="id" id="room_id">   <%-- rong = them moi --%>
 
             <div class="form-group">
                 <label>Số phòng (room_number) *</label>
-                <input type="text" name="room_number" id="room_number" maxlength="10" placeholder="VD: A101" required>
+                <input type="text" name="roomNumber" id="room_number" maxlength="10" placeholder="VD: A101" required>
             </div>
             <div class="form-group">
                 <label>Tòa nhà (building) *</label>
@@ -125,7 +118,7 @@
             </div>
             <div class="form-group">
                 <label>Loại phòng theo giới tính (gender_type) *</label>
-                <select name="gender_type" id="room_gender_type" required>
+                <select name="genderType" id="room_gender_type" required>
                     <option value="male">Phòng Nam (male)</option>
                     <option value="female">Phòng Nữ (female)</option>
                 </select>
@@ -165,7 +158,6 @@
     function openAddRoom() {
         document.getElementById('roomModalTitle').innerText = 'Thêm Phòng Mới';
         const form = document.getElementById('roomForm');
-        form.action = '${pageContext.request.contextPath}/admin/add-room';
         form.reset();
         document.getElementById('room_id').value = '';
         document.getElementById('roomModal').classList.add('show');
@@ -175,7 +167,6 @@
         const roomNumber = btn.dataset.roomnumber || '';
         document.getElementById('roomModalTitle').innerText = 'Chỉnh Sửa Phòng ' + roomNumber;
         const form = document.getElementById('roomForm');
-        form.action = '${pageContext.request.contextPath}/admin/update-room';
 
         document.getElementById('room_id').value = btn.dataset.id || '';
         document.getElementById('room_number').value = roomNumber;

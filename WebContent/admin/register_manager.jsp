@@ -1,19 +1,43 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /admin/RegistrationServlet. Nhan: registrationList, requestList, status, requestStatus
+     Don   -> POST /admin/RegistrationServlet  action = approve | reject | cancel
+     Yeu cau -> POST /admin/RequestServlet     action = approve | reject --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body>
 
 <div class="page-wrapper">
+    <jsp:include page="/layouts/message.jsp" />
+
     <!-- BẢNG 1: DUYỆT ĐƠN ĐĂNG KÝ PHÒNG MỚI -->
     <div class="page-header">
         <h3>1. Danh Sách Đơn Đăng Ký Phòng (Registrations)</h3>
     </div>
+
+    <form class="filter-bar" method="get" action="${ctx}/admin/RegistrationServlet">
+        <select name="status">
+            <option value="">-- Tất cả trạng thái đơn --</option>
+            <option value="pending" ${status == 'pending' ? 'selected' : ''}>Chờ duyệt</option>
+            <option value="approved" ${status == 'approved' ? 'selected' : ''}>Đã duyệt</option>
+            <option value="rejected" ${status == 'rejected' ? 'selected' : ''}>Từ chối</option>
+            <option value="cancelled" ${status == 'cancelled' ? 'selected' : ''}>Đã hủy</option>
+        </select>
+        <select name="requestStatus">
+            <option value="">-- Tất cả trạng thái yêu cầu --</option>
+            <option value="pending" ${requestStatus == 'pending' ? 'selected' : ''}>Yêu cầu chờ xử lý</option>
+            <option value="approved" ${requestStatus == 'approved' ? 'selected' : ''}>Yêu cầu đã đồng ý</option>
+            <option value="rejected" ${requestStatus == 'rejected' ? 'selected' : ''}>Yêu cầu bị từ chối</option>
+        </select>
+        <input type="submit" value="Lọc" class="btn find-btn">
+    </form>
 
     <div class="table-card" style="margin-bottom: 30px;">
         <table class="admin-table">
@@ -29,40 +53,32 @@
                 </tr>
             </thead>
             <tbody>
+            <c:forEach var="g" items="${registrationList}">
                 <tr>
-                    <td>#7</td>
-                    <td><strong>Đỗ Quang Hùng</strong> (2251010005)</td>
-                    <td>Tòa A - <strong>A101</strong></td>
-                    <td><em>Chưa xếp lịch</em></td>
-                    <td>Muốn ở cùng phòng bạn An</td>
-                    <td><span class="badge badge-maintenance">Chờ duyệt</span></td>
+                    <td>#${g.id}</td>
+                    <td><strong><c:out value="${g.fullName}" /></strong> (<c:out value="${g.studentCode}" />)</td>
+                    <td><c:out value="${g.roomText}" /></td>
+                    <td>${g.checkInDate == null ? '<em>Chưa xếp lịch</em>' : g.stayText}</td>
+                    <td><c:out value="${empty g.note ? '—' : g.note}" /></td>
+                    <td>
+                        <span class="badge ${g.status == 'pending' ? 'badge-maintenance' : (g.status == 'approved' ? 'badge-available' : 'badge-full')}">${g.statusLabel}</span>
+                        <c:if test="${not empty g.adminNote}"><br><small><c:out value="${g.adminNote}" /></small></c:if>
+                    </td>
                     <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="7"
-                                data-status="approved"
-                                data-checkin="2026-12-01"
-                                data-checkout="2027-06-30"
-                                data-note=""
-                                onclick="openRegModal(this)">Duyệt / Từ chối</button>
+                        <c:if test="${g.activeToday}">
+                            <button type="button" class="btn-sm btn-edit"
+                                    data-id="${g.id}"
+                                    data-status="${g.status}"
+                                    data-checkin="${g.checkInDate}"
+                                    data-checkout="${g.checkOutDate}"
+                                    onclick="openRegModal(this)">${g.status == 'pending' ? 'Duyệt / Từ chối' : 'Hủy đơn'}</button>
+                        </c:if>
                     </td>
                 </tr>
-                <tr>
-                    <td>#1</td>
-                    <td><strong>Nguyễn Văn An</strong> (2251010001)</td>
-                    <td>Tòa A - <strong>A101</strong></td>
-                    <td>01/09/2026 - 20/12/2026</td>
-                    <td>—</td>
-                    <td><span class="badge badge-available">Đã duyệt</span></td>
-                    <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="1"
-                                data-status="approved"
-                                data-checkin="2026-09-01"
-                                data-checkout="2026-12-20"
-                                data-note=""
-                                onclick="openRegModal(this)">Cập nhật</button>
-                    </td>
-                </tr>
+            </c:forEach>
+            <c:if test="${empty registrationList}">
+                <tr><td colspan="7" style="text-align: center;">Không có đơn nào.</td></tr>
+            </c:if>
             </tbody>
         </table>
     </div>
@@ -86,20 +102,35 @@
                 </tr>
             </thead>
             <tbody>
+            <c:forEach var="q" items="${requestList}">
                 <tr>
-                    <td>#4</td>
-                    <td>Đơn #1 - <strong>Nguyễn Văn An</strong></td>
-                    <td><strong>Gia hạn (extend)</strong></td>
-                    <td>30/06/2027</td>
-                    <td>Muốn ở tiếp học kỳ 2</td>
-                    <td><span class="badge badge-maintenance">Chờ xử lý</span></td>
+                    <td>#${q.id}</td>
+                    <td>Đơn #${q.registrationId} - <strong><c:out value="${q.fullName}" /></strong> (<c:out value="${q.roomNumber}" />)</td>
+                    <td><strong>${q.typeLabel}</strong></td>
+                    <td>${empty q.requestedDate ? '—' : q.requestedDateText}
+                        <c:if test="${not empty q.checkOutDate}"><br><small>Hiện tại: ${q.checkOutText}</small></c:if></td>
+                    <td><c:out value="${q.reason}" /></td>
+                    <td>
+                        <c:choose>
+                            <c:when test="${q.status == 'approved'}"><span class="badge badge-available">Đã đồng ý</span></c:when>
+                            <c:when test="${q.status == 'rejected'}"><span class="badge badge-full">Từ chối</span></c:when>
+                            <c:otherwise><span class="badge badge-maintenance">Chờ xử lý</span></c:otherwise>
+                        </c:choose>
+                        <c:if test="${not empty q.adminNote}"><br><small><c:out value="${q.adminNote}" /></small></c:if>
+                    </td>
                     <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="4"
-                                data-type="Gia hạn"
-                                onclick="openReqModal(this)">Xử lý yêu cầu</button>
+                        <c:if test="${q.status == 'pending'}">
+                            <button type="button" class="btn-sm btn-edit"
+                                    data-id="${q.id}"
+                                    data-type="${q.typeLabel}"
+                                    onclick="openReqModal(this)">Xử lý yêu cầu</button>
+                        </c:if>
                     </td>
                 </tr>
+            </c:forEach>
+            <c:if test="${empty requestList}">
+                <tr><td colspan="7" style="text-align: center;">Không có yêu cầu nào.</td></tr>
+            </c:if>
             </tbody>
         </table>
     </div>
@@ -112,59 +143,59 @@
             <h4 id="regModalTitle">Xử Lý Đơn Đăng Ký Phòng</h4>
             <button type="button" class="btn-close" onclick="closeModal('approveRegModal')">✕</button>
         </div>
-        <form id="approveRegForm" action="${pageContext.request.contextPath}/admin/process-registration" method="POST">
+        <form id="approveRegForm" action="${ctx}/admin/RegistrationServlet" method="POST">
             <input type="hidden" name="id" id="reg_id">
 
             <div class="form-group">
-                <label>Quyết định duyệt (status) *</label>
-                <select name="status" id="regStatus" onchange="toggleRegDates()" required>
-                    <option value="approved">Duyệt đơn (approved)</option>
-                    <option value="rejected">Từ chối đơn (rejected)</option>
-                    <option value="cancelled">Hủy đơn (cancelled)</option>
+                <label>Quyết định *</label>
+                <select name="action" id="regStatus" onchange="toggleRegDates()" required>
+                    <option value="approve">Duyệt đơn</option>
+                    <option value="reject">Từ chối đơn</option>
+                    <option value="cancel">Hủy đơn</option>
                 </select>
             </div>
             <div id="regDatesGroup">
                 <div class="form-group">
-                    <label>Ngày nhận phòng (check_in_date) *</label>
-                    <input type="date" name="check_in_date" id="checkInInput" required>
+                    <label>Ngày nhận phòng *</label>
+                    <input type="date" name="checkInDate" id="checkInInput" required>
                 </div>
                 <div class="form-group">
-                    <label>Ngày trả phòng (check_out_date) * <small>(Phải sau ngày nhận phòng)</small></label>
-                    <input type="date" name="check_out_date" id="checkOutInput" required>
+                    <label>Ngày trả phòng * <small>(Phải sau ngày nhận phòng)</small></label>
+                    <input type="date" name="checkOutDate" id="checkOutInput" required>
                 </div>
             </div>
             <div class="form-group">
-                <label>Phản hồi / Lý do từ chối của Admin (admin_note)</label>
-                <input type="text" name="admin_note" id="reg_admin_note" maxlength="255" placeholder="Nhập ghi chú gửi sinh viên (nếu có)...">
+                <label>Phản hồi / Lý do từ chối, hủy của Admin</label>
+                <input type="text" name="adminNote" id="reg_admin_note" maxlength="255" placeholder="Nhập ghi chú gửi sinh viên (bắt buộc khi từ chối / hủy)...">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn" onclick="closeModal('approveRegModal')">Hủy</button>
-                <button type="submit" class="btn btn-blue">Lưu kết quả duyệt</button>
+                <button type="submit" class="btn btn-blue">Lưu kết quả</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- MODAL XỬ LÝ YÊU CẦU GIA HẠN / TRẢ SỚM -->
+<!-- MODAL XỬ LÝ YÊU CẦU GIA HẠN / TRẢ SỚM / HỦY -->
 <div class="modal-backdrop" id="processReqModal">
     <div class="modal-box">
         <div class="modal-header">
             <h4 id="reqModalTitle">Xử Lý Yêu Cầu</h4>
             <button type="button" class="btn-close" onclick="closeModal('processReqModal')">✕</button>
         </div>
-        <form id="processReqForm" action="${pageContext.request.contextPath}/admin/process-request" method="POST">
+        <form id="processReqForm" action="${ctx}/admin/RequestServlet" method="POST">
             <input type="hidden" name="id" id="req_id">
 
             <div class="form-group">
                 <label>Trạng thái xử lý *</label>
-                <select name="status" id="req_status" required>
-                    <option value="approved">Đồng ý (approved)</option>
-                    <option value="rejected">Từ chối (rejected)</option>
+                <select name="action" id="req_status" required>
+                    <option value="approve">Đồng ý</option>
+                    <option value="reject">Từ chối</option>
                 </select>
             </div>
             <div class="form-group">
-                <label>Phản hồi của Admin (admin_note)</label>
-                <input type="text" name="admin_note" id="req_admin_note" maxlength="255" placeholder="VD: Đồng ý gia hạn đến 30/06/2027">
+                <label>Phản hồi của Admin</label>
+                <input type="text" name="adminNote" id="req_admin_note" maxlength="255" placeholder="VD: Đồng ý gia hạn đến 30/06/2027">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn" onclick="closeModal('processReqModal')">Hủy</button>
@@ -179,15 +210,19 @@
         document.getElementById(id).classList.remove('show');
     }
 
-    // Mở Modal duyệt đơn & đổ dữ liệu của đơn được chọn
+    // Mở Modal xử lý đơn: đơn chờ duyệt -> duyệt / từ chối / hủy; đơn đã duyệt -> chỉ hủy
     function openRegModal(btn) {
         const id = btn.dataset.id || '';
+        const pending = btn.dataset.status === 'pending';
+        const select = document.getElementById('regStatus');
         document.getElementById('regModalTitle').innerText = 'Xử Lý Đơn Đăng Ký Phòng #' + id;
         document.getElementById('reg_id').value = id;
-        document.getElementById('regStatus').value = btn.dataset.status || 'approved';
+        select.querySelector('option[value="approve"]').disabled = !pending;
+        select.querySelector('option[value="reject"]').disabled = !pending;
+        select.value = pending ? 'approve' : 'cancel';
         document.getElementById('checkInInput').value = btn.dataset.checkin || '';
         document.getElementById('checkOutInput').value = btn.dataset.checkout || '';
-        document.getElementById('reg_admin_note').value = btn.dataset.note || '';
+        document.getElementById('reg_admin_note').value = '';
 
         toggleRegDates();
         document.getElementById('approveRegModal').classList.add('show');
@@ -199,7 +234,7 @@
         const type = btn.dataset.type || 'Yêu cầu';
         document.getElementById('reqModalTitle').innerText = 'Xử Lý Yêu Cầu ' + type + ' #' + id;
         document.getElementById('req_id').value = id;
-        document.getElementById('req_status').value = 'approved';
+        document.getElementById('req_status').value = 'approve';
         document.getElementById('req_admin_note').value = '';
 
         document.getElementById('processReqModal').classList.add('show');
@@ -207,11 +242,11 @@
 
     // Bắt buộc nhập ngày nhận/trả khi chọn Duyệt đơn (khớp ràng buộc chk_reg_approved_dates)
     function toggleRegDates() {
-        const status = document.getElementById('regStatus').value;
+        const action = document.getElementById('regStatus').value;
         const group = document.getElementById('regDatesGroup');
         const checkIn = document.getElementById('checkInInput');
         const checkOut = document.getElementById('checkOutInput');
-        if (status === 'approved') {
+        if (action === 'approve') {
             group.style.display = 'block';
             checkIn.required = true;
             checkOut.required = true;
@@ -222,14 +257,14 @@
         }
     }
 
-    // Kiểm tra định dạng ngày & ràng buộc logic trước khi submit (khớp chk_reg_dates)
+    // Kiểm tra nhanh trước khi gửi (RegistrationBO kiểm tra lại đầy đủ)
     document.getElementById('approveRegForm').addEventListener('submit', function (e) {
-        const status = document.getElementById('regStatus').value;
+        const action = document.getElementById('regStatus').value;
         const checkIn = document.getElementById('checkInInput').value;
         const checkOut = document.getElementById('checkOutInput').value;
         const noteInput = document.getElementById('reg_admin_note');
 
-        if (status === 'approved') {
+        if (action === 'approve') {
             if (!checkIn || !checkOut) {
                 alert('Vui lòng chọn đầy đủ Ngày nhận phòng và Ngày trả phòng!');
                 e.preventDefault();
@@ -243,7 +278,7 @@
             }
         }
 
-        if ((status === 'rejected' || status === 'cancelled') && noteInput.value.trim() === '') {
+        if ((action === 'reject' || action === 'cancel') && noteInput.value.trim() === '') {
             alert('Vui lòng nhập lý do từ chối / hủy đơn vào ô Phản hồi của Admin!');
             noteInput.focus();
             e.preventDefault();

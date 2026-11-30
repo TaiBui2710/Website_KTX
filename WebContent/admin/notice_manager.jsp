@@ -1,11 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib uri="jakarta.tags.core" prefix="c" %>
+<%@ taglib uri="jakarta.tags.functions" prefix="fn" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+<%-- Mo qua /admin/PostServlet. Nhan: postList (tin tuc, thong bao, noi quy - khong co bieu mau). POST action = save | delete --%>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/base.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/base.css">
+    <link rel="stylesheet" href="${ctx}/assets/css/admin.css">
 </head>
 <body>
 
@@ -15,16 +18,18 @@
         <button type="button" class="btn btn-blue" onclick="openAddPost()">+ Thêm mới</button>
     </div>
 
-    <div class="filter-bar">
-        <input type="text" class="search-input" placeholder="Tìm tiêu đề...">
-        <select>
+    <jsp:include page="/layouts/message.jsp" />
+
+    <%-- loc chuyen muc ngay trong vong lap ben duoi --%>
+    <form class="filter-bar" method="get" action="${ctx}/admin/PostServlet">
+        <select name="category">
             <option value="">-- Tất cả chuyên mục --</option>
-            <option value="notice">Thông báo (notice)</option>
-            <option value="news">Tin tức (news)</option>
-            <option value="rule">Nội quy (rule)</option>
+            <option value="notice" ${param.category == 'notice' ? 'selected' : ''}>Thông báo (notice)</option>
+            <option value="news" ${param.category == 'news' ? 'selected' : ''}>Tin tức (news)</option>
+            <option value="rule" ${param.category == 'rule' ? 'selected' : ''}>Nội quy (rule)</option>
         </select>
-        <input type="submit" value="Tìm kiếm" class="btn find-btn">
-    </div>
+        <input type="submit" value="Lọc" class="btn find-btn">
+    </form>
 
     <div class="table-card">
         <table class="admin-table">
@@ -39,57 +44,40 @@
                 </tr>
             </thead>
             <tbody>
+            <c:forEach var="p" items="${postList}">
+                <c:if test="${empty param.category or p.category == param.category}">
                 <tr>
-                    <td>1</td>
-                    <td><strong>Thông báo</strong></td>
-                    <td>Mở đăng ký KTX học kỳ 2</td>
-                    <td><span class="badge badge-available">Công khai</span></td>
-                    <td>15/11/2026</td>
+                    <td>${p.id}</td>
+                    <td><strong>${p.categoryLabel}</strong></td>
+                    <td><c:out value="${p.title}" /></td>
+                    <td>
+                        <c:choose>
+                            <c:when test="${p.published}"><span class="badge badge-available">Công khai</span></c:when>
+                            <c:otherwise><span class="badge badge-maintenance">Bản nháp</span></c:otherwise>
+                        </c:choose>
+                    </td>
+                    <td>${p.createdAtText}</td>
                     <td class="action-btns">
                         <button type="button" class="btn-sm btn-edit"
-                                data-id="1"
-                                data-title="Mở đăng ký KTX học kỳ 2"
-                                data-category="notice"
-                                data-content="Ký túc xá nhận đơn đăng ký học kỳ 2 từ 15/11 đến 15/12/2026."
-                                data-published="true"
+                                data-id="${p.id}"
+                                data-title="${fn:escapeXml(p.title)}"
+                                data-category="${p.category}"
+                                data-content="${fn:escapeXml(p.content)}"
+                                data-published="${p.published}"
                                 onclick="openEditPost(this)">Sửa</button>
-                        <button type="button" class="btn-sm btn-delete" onclick="return confirm('Xóa mục này?')">Xóa</button>
+                        <form method="post" action="${ctx}/admin/PostServlet" style="display:inline"
+                              onsubmit="return confirm('Xóa mục này?')">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="${p.id}">
+                            <button type="submit" class="btn-sm btn-delete">Xóa</button>
+                        </form>
                     </td>
                 </tr>
-                <tr>
-                    <td>2</td>
-                    <td><strong>Nội quy</strong></td>
-                    <td>Nội quy ký túc xá</td>
-                    <td><span class="badge badge-available">Công khai</span></td>
-                    <td>01/08/2026</td>
-                    <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="2"
-                                data-title="Nội quy ký túc xá"
-                                data-category="rule"
-                                data-content="Giờ đóng cửa 23h00. Không nấu ăn trong phòng."
-                                data-published="true"
-                                onclick="openEditPost(this)">Sửa</button>
-                        <button type="button" class="btn-sm btn-delete" onclick="return confirm('Xóa mục này?')">Xóa</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>4</td>
-                    <td><strong>Tin tức</strong></td>
-                    <td>Kế hoạch sửa chữa phòng B102</td>
-                    <td><span class="badge badge-full">Bản nháp</span></td>
-                    <td>26/11/2026</td>
-                    <td class="action-btns">
-                        <button type="button" class="btn-sm btn-edit"
-                                data-id="4"
-                                data-title="Kế hoạch sửa chữa phòng B102"
-                                data-category="news"
-                                data-content="Bản nháp: dự kiến sửa chữa B102 trong tháng 12/2026."
-                                data-published="false"
-                                onclick="openEditPost(this)">Sửa</button>
-                        <button type="button" class="btn-sm btn-delete" onclick="return confirm('Xóa mục này?')">Xóa</button>
-                    </td>
-                </tr>
+                </c:if>
+            </c:forEach>
+            <c:if test="${empty postList}">
+                <tr><td colspan="6" style="text-align: center;">Chưa có bài viết nào.</td></tr>
+            </c:if>
             </tbody>
         </table>
     </div>
@@ -101,8 +89,9 @@
             <h4 id="postModalTitle">Thêm Bài Viết Mới</h4>
             <button type="button" class="btn-close" onclick="closeModal('postModal')">✕</button>
         </div>
-        <form id="postForm" method="POST">
-            <input type="hidden" name="id" id="post_id">
+        <form id="postForm" method="POST" action="${ctx}/admin/PostServlet">
+            <input type="hidden" name="action" value="save">
+            <input type="hidden" name="id" id="post_id">   <%-- rong = them moi --%>
 
             <div class="form-group">
                 <label>Tiêu đề (title) *</label>
@@ -122,8 +111,8 @@
             </div>
             <div class="form-group">
                 <label>
-                    <input type="checkbox" name="is_published" id="post_published" value="true" checked style="width: auto; margin-right: 6px;">
-                    Xuất bản công khai cho Guest xem (is_published)
+                    <input type="checkbox" name="published" id="post_published" value="on" checked style="width: auto; margin-right: 6px;">
+                    Xuất bản công khai cho Guest xem
                 </label>
             </div>
             <div class="modal-footer">

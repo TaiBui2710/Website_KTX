@@ -106,4 +106,11 @@ public class User {
     public boolean isAdmin(){
         return "admin".equals(role);
     }
+
+    // ===== THEM (ghep giao dien) =====
+    public String getGenderText() {
+        if ("male".equals(gender)) return "Nam";
+        if ("female".equals(gender)) return "Nữ";
+        return "—";
+    }
 }

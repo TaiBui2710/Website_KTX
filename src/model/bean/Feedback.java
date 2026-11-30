@@ -37,4 +37,12 @@ public class Feedback {
 
     // tien cho JSP / BO: da duoc admin tra loi chua
     public boolean isReplied() { return "replied".equals(status); }
+
+    // ===== THEM (ghep giao dien): tieu de gop y + ngay gio da dinh dang =====
+    private String title;
+
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    public String getCreatedAtText() { return util.FormatUtil.dateTime(createdAt); }
+    public String getRepliedAtText() { return util.FormatUtil.dateTime(repliedAt); }
 }
