@@ -1,7 +1,6 @@
 package model.bo;
 
 import java.util.ArrayList;
-import java.util.Objects;
 import model.bean.User;
 import model.dao.PostDAO;
 import model.dao.RegistrationDAO;
@@ -65,11 +64,7 @@ public class UserBO {
         String loi = checkProfile(form, current.getId());
         if (loi != null) return loi;
         if (!current.isAdmin() && form.getGender() == null) return "Vui lòng chọn giới tính!";
-        if (!Objects.equals(current.getGender(), form.getGender())
-                && registrationDAO.getActiveRegistration(current.getId()) != null)
-            return "Không thể đổi giới tính khi đang có đơn đăng ký phòng!";
-        if (!userDAO.updateProfile(form)) return "Cập nhật thất bại, vui lòng thử lại!";
-        return null;
+        return userDAO.updateProfileTx(form);
     }
 
     public String changePassword(User current, String oldPassword, String newPassword, String confirm) {
@@ -101,21 +96,9 @@ public class UserBO {
 
     // ===== THEM: admin sua thong tin 1 tai khoan (trang Quan ly nguoi dung) =====
     public String updateUserByAdmin(User form) {
-        User target = userDAO.getUserById(form.getId());
-        if (target == null) return "Không tìm thấy tài khoản!";
         if (form.getStudentCode() != null && form.getStudentCode().isEmpty()) form.setStudentCode(null); // "" -> NULL (cot UNIQUE)
-        if (form.getAddress() == null) form.setAddress(target.getAddress());   // form khong co o dia chi -> giu nguyen
-        String loi = checkProfile(form, target.getId());
+        String loi = checkProfile(form, form.getId());
         if (loi != null) return loi;
-        if (!target.isAdmin()) {
-            if (form.getStudentCode() == null || !form.getStudentCode().matches("\\d{6,20}")) return "MSSV không hợp lệ!";
-            if (form.getGender() == null) return "Vui lòng chọn giới tính!";
-        }
-        if (form.getStudentCode() != null && userDAO.isExist("student_code", form.getStudentCode(), target.getId()))
-            return "MSSV đã được dùng cho tài khoản khác!";
-        if (!Objects.equals(target.getGender(), form.getGender())
-                && registrationDAO.getActiveRegistration(target.getId()) != null)
-            return "Sinh viên đang có đơn đăng ký phòng, không thể đổi giới tính!";
-        return userDAO.updateUserByAdmin(form) ? null : "Cập nhật thất bại, vui lòng thử lại!";
+        return userDAO.updateUserByAdminTx(form);
     }
 }

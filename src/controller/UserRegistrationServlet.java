@@ -27,9 +27,9 @@ public class UserRegistrationServlet extends HttpServlet {
         Registration active = registrationBO.getActiveRegistration(user.getId());
         request.setAttribute("currentReg", active);                                  // JSP dung ten currentReg
         request.setAttribute("history", registrationBO.getRegistrationsByUser(user.getId()));
+        request.setAttribute("requestList", requestBO.getRequestsByUser(user.getId()));
         if (active != null) {
             request.setAttribute("canCancel", registrationBO.canCancelDirectly(active));
-            request.setAttribute("requestList", requestBO.getRequestsByRegistration(active.getId()));
             request.setAttribute("pendingRequest", requestBO.getPendingRequest(active.getId()));
             request.setAttribute("payment", registrationBO.getPaymentPeriod(active, LocalDate.now()));
         }

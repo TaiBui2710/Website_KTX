@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Objects;
 import model.bean.User;
 
 public class UserDAO {
@@ -95,5 +96,177 @@ public class UserDAO {
         String sql = "update users set full_name=?, email=?, phone=?, address=?, gender=?, student_code=? where id=?";
         return DBConnect.executeUpdate(sql, u.getFullName(), u.getEmail(), u.getPhone(),
                 u.getAddress(), u.getGender(), u.getStudentCode(), u.getId()) == 1;
+    }
+
+    public String updateProfileTx(User form) {
+        Connection conn = null;
+        try {
+            conn = DBConnect.getConnection();
+            conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            conn.setAutoCommit(false);
+
+            String dbRole;
+            String dbGender;
+            try (PreparedStatement pstLock = conn.prepareStatement(
+                    "select id, role, gender from users where id=? for update")) {
+                DBConnect.setParams(pstLock, form.getId());
+                try (ResultSet rs = pstLock.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return "Không tìm thấy tài khoản!";
+                    }
+                    dbRole = rs.getString("role");
+                    dbGender = rs.getString("gender");
+                }
+            }
+
+            if (!"admin".equals(dbRole) && form.getGender() == null) {
+                conn.rollback();
+                return "Vui lòng chọn giới tính!";
+            }
+
+            try (PreparedStatement pstEmail = conn.prepareStatement(
+                    "select count(*) from users where email=? and id<>?")) {
+                DBConnect.setParams(pstEmail, form.getEmail(), form.getId());
+                try (ResultSet rs = pstEmail.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        conn.rollback();
+                        return "Email đã được sử dụng!";
+                    }
+                }
+            }
+
+            if (!Objects.equals(dbGender, form.getGender())) {
+                try (PreparedStatement pstActive = conn.prepareStatement(
+                        "select count(*) from registrations where user_id=? and (status='pending' or (status='approved' and check_out_date >= curdate()))")) {
+                    DBConnect.setParams(pstActive, form.getId());
+                    try (ResultSet rs = pstActive.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return "Không thể đổi giới tính khi đang có đơn đăng ký phòng!";
+                        }
+                    }
+                }
+            }
+
+            try (PreparedStatement pstUpd = conn.prepareStatement(
+                    "update users set full_name=?, email=?, phone=?, address=?, gender=? where id=?")) {
+                DBConnect.setParams(pstUpd, form.getFullName(), form.getEmail(), form.getPhone(),
+                        form.getAddress(), form.getGender(), form.getId());
+                if (pstUpd.executeUpdate() != 1) {
+                    conn.rollback();
+                    return "Cập nhật thất bại, vui lòng thử lại!";
+                }
+            }
+
+            conn.commit();
+            return null;
+        } catch (Exception e) {
+            e.printStackTrace();
+            try { if (conn != null) conn.rollback(); } catch (Exception ex) { }
+            return "Cập nhật thất bại, vui lòng thử lại!";
+        } finally {
+            try { if (conn != null) { conn.setAutoCommit(true); conn.close(); } } catch (Exception ex) { }
+        }
+    }
+
+    public String updateUserByAdminTx(User form) {
+        Connection conn = null;
+        try {
+            conn = DBConnect.getConnection();
+            conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            conn.setAutoCommit(false);
+
+            String dbRole;
+            String dbGender;
+            String dbAddress;
+            try (PreparedStatement pstLock = conn.prepareStatement(
+                    "select id, role, gender, address from users where id=? for update")) {
+                DBConnect.setParams(pstLock, form.getId());
+                try (ResultSet rs = pstLock.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return "Không tìm thấy tài khoản!";
+                    }
+                    dbRole = rs.getString("role");
+                    dbGender = rs.getString("gender");
+                    dbAddress = rs.getString("address");
+                }
+            }
+
+            if (form.getStudentCode() != null && form.getStudentCode().isEmpty()) {
+                form.setStudentCode(null);
+            }
+            if (form.getAddress() == null) {
+                form.setAddress(dbAddress);
+            }
+
+            if (!"admin".equals(dbRole)) {
+                if (form.getStudentCode() == null || !form.getStudentCode().matches("\\d{6,20}")) {
+                    conn.rollback();
+                    return "MSSV không hợp lệ!";
+                }
+                if (form.getGender() == null) {
+                    conn.rollback();
+                    return "Vui lòng chọn giới tính!";
+                }
+            }
+
+            try (PreparedStatement pstEmail = conn.prepareStatement(
+                    "select count(*) from users where email=? and id<>?")) {
+                DBConnect.setParams(pstEmail, form.getEmail(), form.getId());
+                try (ResultSet rs = pstEmail.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        conn.rollback();
+                        return "Email đã được sử dụng!";
+                    }
+                }
+            }
+
+            if (form.getStudentCode() != null) {
+                try (PreparedStatement pstCode = conn.prepareStatement(
+                        "select count(*) from users where student_code=? and id<>?")) {
+                    DBConnect.setParams(pstCode, form.getStudentCode(), form.getId());
+                    try (ResultSet rs = pstCode.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return "MSSV đã được dùng cho tài khoản khác!";
+                        }
+                    }
+                }
+            }
+
+            if (!Objects.equals(dbGender, form.getGender())) {
+                try (PreparedStatement pstActive = conn.prepareStatement(
+                        "select count(*) from registrations where user_id=? and (status='pending' or (status='approved' and check_out_date >= curdate()))")) {
+                    DBConnect.setParams(pstActive, form.getId());
+                    try (ResultSet rs = pstActive.executeQuery()) {
+                        if (rs.next() && rs.getInt(1) > 0) {
+                            conn.rollback();
+                            return "Sinh viên đang có đơn đăng ký phòng, không thể đổi giới tính!";
+                        }
+                    }
+                }
+            }
+
+            try (PreparedStatement pstUpd = conn.prepareStatement(
+                    "update users set full_name=?, email=?, phone=?, address=?, gender=?, student_code=? where id=?")) {
+                DBConnect.setParams(pstUpd, form.getFullName(), form.getEmail(), form.getPhone(),
+                        form.getAddress(), form.getGender(), form.getStudentCode(), form.getId());
+                if (pstUpd.executeUpdate() != 1) {
+                    conn.rollback();
+                    return "Cập nhật thất bại, vui lòng thử lại!";
+                }
+            }
+
+            conn.commit();
+            return null;
+        } catch (Exception e) {
+            e.printStackTrace();
+            try { if (conn != null) conn.rollback(); } catch (Exception ex) { }
+            return "Cập nhật thất bại, vui lòng thử lại!";
+        } finally {
+            try { if (conn != null) { conn.setAutoCommit(true); conn.close(); } } catch (Exception ex) { }
+        }
     }
 }

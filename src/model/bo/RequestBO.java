@@ -16,12 +16,14 @@ public class RequestBO {
     public ArrayList<RegistrationRequest> getRequestsByRegistration(int registrationId) {
         return requestDAO.getRequestsByRegistration(registrationId);
     }
+    public ArrayList<RegistrationRequest> getRequestsByUser(int userId) {
+        return requestDAO.getRequestsByUser(userId);
+    }
     public RegistrationRequest getPendingRequest(int registrationId) { return requestDAO.getPendingRequest(registrationId); }
     public int countByStatus(String status) { return requestDAO.countByStatus(status); }
 
     // R5: yeu cau co hop le voi don hien tai khong (dung ca luc sinh vien gui va luc admin duyet)
-    private String checkRequest(Registration reg, String type, LocalDate date) {
-        LocalDate today = LocalDate.now();
+    public static String validateRequest(Registration reg, String type, LocalDate date, LocalDate today) {
         if (reg == null || !"approved".equals(reg.getStatus()) || !reg.isActive(today))
             return "Chỉ gửi yêu cầu cho đơn đã duyệt và còn hiệu lực!";
         boolean daNhanPhong = !reg.getCheckInDate().isAfter(today);        // ngay nhan <= hom nay
@@ -52,17 +54,9 @@ public class RequestBO {
     public String createRequest(User user, int registrationId, String type, LocalDate date, String reason) {
         if (reason == null) reason = "";
         reason = reason.trim();
-        Registration reg = registrationDAO.getRegistrationById(registrationId);
-        if (reg == null || reg.getUserId() != user.getId()) return "Không tìm thấy đơn đăng ký!";
         if (reason.isEmpty()) return "Vui lòng nhập lý do!";
         if (reason.length() > 255) return "Lý do tối đa 255 ký tự!";
-        if (requestDAO.getPendingRequest(registrationId) != null)
-            return "Bạn đang có một yêu cầu chờ xử lý, vui lòng đợi admin phản hồi!";
-        String loi = checkRequest(reg, type, date);
-        if (loi != null) return loi;
-        if ("cancel".equals(type)) date = null;                            // huy thi khong luu ngay
-        if (!requestDAO.insertRequest(registrationId, type, date, reason)) return "Gửi yêu cầu thất bại, vui lòng thử lại!";
-        return null;
+        return requestDAO.createRequestTx(user.getId(), registrationId, type, date, reason);
     }
 
     // R6: admin duyet
@@ -70,14 +64,7 @@ public class RequestBO {
         if (adminNote == null) adminNote = "";
         adminNote = adminNote.trim();
         if (adminNote.length() > 255) return "Ghi chú tối đa 255 ký tự!";
-        RegistrationRequest q = requestDAO.getRequestById(requestId);
-        if (q == null) return "Không tìm thấy yêu cầu!";
-        if (!"pending".equals(q.getStatus())) return "Yêu cầu này đã được xử lý!";
-        Registration reg = registrationDAO.getRegistrationById(q.getRegistrationId());
-        String loi = checkRequest(reg, q.getType(), q.getRequestedDate());
-        if (loi != null) return "Không thể duyệt: " + loi;
-        if (!requestDAO.approve(q, adminNote.isEmpty() ? null : adminNote)) return "Duyệt thất bại, vui lòng thử lại!";
-        return null;
+        return requestDAO.approveTx(requestId, adminNote.isEmpty() ? null : adminNote);
     }
 
     public String reject(int requestId, String adminNote) {

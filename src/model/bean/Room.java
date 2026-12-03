@@ -11,6 +11,8 @@ public class Room {
     private String description;
     
     private int occupied;
+    private int allocated;
+    private int reserved;
     private int available;
     public int getId() {
         return id;
@@ -65,6 +67,18 @@ public class Room {
     }
     public void setOccupied(int occupied) {
         this.occupied = occupied;
+    }
+    public int getAllocated() {
+        return allocated;
+    }
+    public void setAllocated(int allocated) {
+        this.allocated = allocated;
+    }
+    public int getReserved() {
+        return reserved;
+    }
+    public void setReserved(int reserved) {
+        this.reserved = reserved;
     }
     public int getAvailable() {
         return available;

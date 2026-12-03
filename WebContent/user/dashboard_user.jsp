@@ -129,6 +129,7 @@
             <thead>
                 <tr>
                     <th>Mã YC</th>
+                    <th>Đơn / Phòng</th>
                     <th>Loại yêu cầu</th>
                     <th>Ngày đề xuất</th>
                     <th>Lý do của bạn</th>
@@ -140,6 +141,7 @@
                 <c:forEach var="req" items="${requestList}">
                     <tr>
                         <td>#${req.id}</td>
+                        <td>Đơn #${req.registrationId} - <c:out value="${req.roomNumber}" /></td>
                         <td><strong>${req.typeLabel}</strong></td>
                         <td>${not empty req.requestedDate ? req.requestedDateText : '—'}</td>
                         <td><c:out value="${req.reason}" /></td>
@@ -155,7 +157,7 @@
                 </c:forEach>
 
                 <c:if test="${empty requestList}">
-                    <tr><td colspan="6" style="text-align: center;">Chưa có yêu cầu nào.</td></tr>
+                    <tr><td colspan="7" style="text-align: center;">Chưa có yêu cầu nào.</td></tr>
                 </c:if>
             </tbody>
         </table>

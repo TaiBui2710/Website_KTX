@@ -47,6 +47,7 @@
                     <th>Tòa nhà</th>
                     <th>Giới tính</th>
                     <th>Đang ở / Sức chứa</th>
+                    <th>Giữ chỗ</th>
                     <th>Chỗ trống</th>
                     <th>Giá / tháng</th>
                     <th>Trạng thái</th>
@@ -61,6 +62,7 @@
                     <td><c:out value="${r.building}" /></td>
                     <td>${r.genderText}</td>
                     <td>${r.occupied} / ${r.capacity}</td>
+                    <td>${r.reserved}</td>
                     <td><strong>${r.available}</strong></td>
                     <td class="text-price">${r.priceText}</td>
                     <td>
@@ -91,7 +93,7 @@
                 </tr>
             </c:forEach>
             <c:if test="${empty roomList}">
-                <tr><td colspan="9" style="text-align: center;">Không có phòng nào.</td></tr>
+                <tr><td colspan="10" style="text-align: center;">Không có phòng nào.</td></tr>
             </c:if>
             </tbody>
         </table>

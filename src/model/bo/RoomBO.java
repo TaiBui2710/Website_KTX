@@ -28,18 +28,11 @@ public class RoomBO {
         if (r.getCapacity() < 1 || r.getCapacity() > 20) return "Sức chứa phải từ 1 đến 20!";
         if (r.getPrice() < 0) return "Giá phòng không hợp lệ!";
         if (!r.getStatus().equals("open") && !r.getStatus().equals("closed")) return "Trạng thái không hợp lệ!";
-        if (roomDAO.isExistRoomNumber(r.getRoomNumber(), r.getId())) return "Số phòng " + r.getRoomNumber() + " đã tồn tại!";
-
         if (r.getId() == 0) {
+            if (roomDAO.isExistRoomNumber(r.getRoomNumber(), 0)) return "Số phòng " + r.getRoomNumber() + " đã tồn tại!";
             return roomDAO.insertRoom(r) ? null : "Thêm phòng thất bại!";
         }
-        Room old = roomDAO.getRoomById(r.getId());
-        if (old == null) return "Không tìm thấy phòng!";
-        if (r.getCapacity() < old.getOccupied())
-            return "Sức chứa không được nhỏ hơn số người đang ở (" + old.getOccupied() + ")!";
-        if (old.getOccupied() > 0 && !old.getGenderType().equals(r.getGenderType()))
-            return "Phòng đang có người ở, không thể đổi loại phòng nam/nữ!";
-        return roomDAO.updateRoom(r) ? null : "Cập nhật phòng thất bại!";
+        return roomDAO.updateRoomTx(r);
     }
 
     public String deleteRoom(int id) {

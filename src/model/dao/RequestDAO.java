@@ -6,7 +6,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import model.bean.Registration;
 import model.bean.RegistrationRequest;
+import model.bo.RequestBO;
 
 public class RequestDAO
 {
@@ -57,7 +59,11 @@ public class RequestDAO
     }
 
     public ArrayList<RegistrationRequest> getRequestsByRegistration(int registrationId) {
-        return query(SELECT_REQ + "where q.registration_id=? order by q.created_at desc", registrationId);
+        return query(SELECT_REQ + "where q.registration_id=? order by q.created_at desc, q.id desc", registrationId);
+    }
+
+    public ArrayList<RegistrationRequest> getRequestsByUser(int userId) {
+        return query(SELECT_REQ + "where g.user_id=? order by q.created_at desc, q.id desc", userId);
     }
 
     // admin: loc theo trang thai, rong = tat ca
@@ -73,6 +79,179 @@ public class RequestDAO
     public boolean reject(int id, String adminNote) {
         return DBConnect.executeUpdate("update registration_requests set status='rejected', admin_note=?,"
             + " processed_at=now() where id=? and status='pending'", adminNote, id) == 1;
+    }
+
+    public String createRequestTx(int userId, int registrationId, String type, LocalDate date, String reason) {
+        Connection conn = null;
+        try {
+            conn = DBConnect.getConnection();
+            conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            conn.setAutoCommit(false);
+
+            Registration reg = new Registration();
+            try (PreparedStatement pstLock = conn.prepareStatement(
+                    "select id, user_id, status, check_in_date, check_out_date from registrations where id=? for update")) {
+                DBConnect.setParams(pstLock, registrationId);
+                try (ResultSet rs = pstLock.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return "Không tìm thấy đơn đăng ký!";
+                    }
+                    reg.setId(rs.getInt("id"));
+                    reg.setUserId(rs.getInt("user_id"));
+                    reg.setStatus(rs.getString("status"));
+                    reg.setCheckInDate(DBConnect.getDate(rs, "check_in_date"));
+                    reg.setCheckOutDate(DBConnect.getDate(rs, "check_out_date"));
+                }
+            }
+
+            if (reg.getUserId() != userId) {
+                conn.rollback();
+                return "Không tìm thấy đơn đăng ký!";
+            }
+
+            try (PreparedStatement pstPending = conn.prepareStatement(
+                    "select count(*) from registration_requests where registration_id=? and status='pending'")) {
+                DBConnect.setParams(pstPending, registrationId);
+                try (ResultSet rs = pstPending.executeQuery()) {
+                    if (rs.next() && rs.getInt(1) > 0) {
+                        conn.rollback();
+                        return "Bạn đang có một yêu cầu chờ xử lý, vui lòng đợi admin phản hồi!";
+                    }
+                }
+            }
+
+            String loi = RequestBO.validateRequest(reg, type, date, LocalDate.now());
+            if (loi != null) {
+                conn.rollback();
+                return loi;
+            }
+            LocalDate savedDate = "cancel".equals(type) ? null : date;
+
+            try (PreparedStatement pstIns = conn.prepareStatement(
+                    "insert into registration_requests (registration_id, type, requested_date, reason) values (?, ?, ?, ?)")) {
+                DBConnect.setParams(pstIns, registrationId, type, savedDate, reason);
+                if (pstIns.executeUpdate() != 1) {
+                    conn.rollback();
+                    return "Gửi yêu cầu thất bại, vui lòng thử lại!";
+                }
+            }
+
+            conn.commit();
+            return null;
+        } catch (Exception e) {
+            e.printStackTrace();
+            try { if (conn != null) conn.rollback(); } catch (Exception ex) { }
+            return "Gửi yêu cầu thất bại, vui lòng thử lại!";
+        } finally {
+            try { if (conn != null) { conn.setAutoCommit(true); conn.close(); } } catch (Exception ex) { }
+        }
+    }
+
+    public String approveTx(int requestId, String adminNote) {
+        Connection conn = null;
+        try {
+            conn = DBConnect.getConnection();
+            conn.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            conn.setAutoCommit(false);
+
+            int registrationId;
+            try (PreparedStatement pstPre = conn.prepareStatement(
+                    "select registration_id from registration_requests where id=?")) {
+                DBConnect.setParams(pstPre, requestId);
+                try (ResultSet rs = pstPre.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return "Không tìm thấy yêu cầu!";
+                    }
+                    registrationId = rs.getInt("registration_id");
+                }
+            }
+
+            // Khoa cha (registrations) truoc khoa con (registration_requests)
+            Registration reg = new Registration();
+            try (PreparedStatement pstReg = conn.prepareStatement(
+                    "select id, user_id, status, check_in_date, check_out_date from registrations where id=? for update")) {
+                DBConnect.setParams(pstReg, registrationId);
+                try (ResultSet rs = pstReg.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return "Không tìm thấy đơn đăng ký!";
+                    }
+                    reg.setId(rs.getInt("id"));
+                    reg.setUserId(rs.getInt("user_id"));
+                    reg.setStatus(rs.getString("status"));
+                    reg.setCheckInDate(DBConnect.getDate(rs, "check_in_date"));
+                    reg.setCheckOutDate(DBConnect.getDate(rs, "check_out_date"));
+                }
+            }
+
+            String qStatus;
+            String qType;
+            LocalDate qRequestedDate;
+            try (PreparedStatement pstReq = conn.prepareStatement(
+                    "select id, type, requested_date, status from registration_requests where id=? for update")) {
+                DBConnect.setParams(pstReq, requestId);
+                try (ResultSet rs = pstReq.executeQuery()) {
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return "Không tìm thấy yêu cầu!";
+                    }
+                    qStatus = rs.getString("status");
+                    qType = rs.getString("type");
+                    qRequestedDate = DBConnect.getDate(rs, "requested_date");
+                }
+            }
+
+            if (!"pending".equals(qStatus)) {
+                conn.rollback();
+                return "Yêu cầu này đã được xử lý!";
+            }
+
+            String loi = RequestBO.validateRequest(reg, qType, qRequestedDate, LocalDate.now());
+            if (loi != null) {
+                conn.rollback();
+                return "Không thể duyệt: " + loi;
+            }
+
+            try (PreparedStatement p1 = conn.prepareStatement(
+                    "update registration_requests set status='approved', admin_note=?, processed_at=now() where id=? and status='pending'")) {
+                DBConnect.setParams(p1, adminNote, requestId);
+                if (p1.executeUpdate() != 1) {
+                    conn.rollback();
+                    return "Yêu cầu này đã được xử lý!";
+                }
+            }
+
+            if ("cancel".equals(qType)) {
+                try (PreparedStatement p2 = conn.prepareStatement(
+                        "update registrations set status='cancelled' where id=? and status='approved'")) {
+                    DBConnect.setParams(p2, registrationId);
+                    if (p2.executeUpdate() != 1) {
+                        conn.rollback();
+                        return "Duyệt thất bại, trạng thái đơn đã thay đổi!";
+                    }
+                }
+            } else {
+                try (PreparedStatement p2 = conn.prepareStatement(
+                        "update registrations set check_out_date=? where id=? and status='approved'")) {
+                    DBConnect.setParams(p2, qRequestedDate, registrationId);
+                    if (p2.executeUpdate() != 1) {
+                        conn.rollback();
+                        return "Duyệt thất bại, trạng thái đơn đã thay đổi!";
+                    }
+                }
+            }
+
+            conn.commit();
+            return null;
+        } catch (Exception e) {
+            e.printStackTrace();
+            try { if (conn != null) conn.rollback(); } catch (Exception ex) { }
+            return "Duyệt thất bại, vui lòng thử lại!";
+        } finally {
+            try { if (conn != null) { conn.setAutoCommit(true); conn.close(); } } catch (Exception ex) { }
+        }
     }
 
     // duyet yeu cau: sua 2 bang trong 1 transaction
