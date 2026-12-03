@@ -1,0 +1,5 @@
+# Sao chep file nay thanh WebContent/WEB-INF/db.local.properties (da co trong .gitignore)
+# Chi can tao neu may ban dung cong/user/mat khau MySQL khac mac dinh XAMPP.
+db.url=jdbc:mysql://localhost:3306/dormitory?characterEncoding=UTF-8
+db.user=root
+db.password=

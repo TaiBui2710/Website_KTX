@@ -1,6 +1,32 @@
+# IDE / Editor (each member may use a different IDE or local paths)
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.metadata/
+*.swp
+
+# Build & Tomcat runtime
+/.tomcat/
 WebContent/WEB-INF/classes/
-WebContent/assets/images/uploads/
-WebContent/uploads/
+build/
+out/
+target/
 *.class
+*.war
+*.log
+
+# User uploads generated at runtime
+WebContent/uploads/
+WebContent/assets/images/uploads/
+
+# Machine-local overrides & debug files
+local.env.bat
+WebContent/WEB-INF/db.local.properties
+WebContent/WEB-INF/tomcat-web.xml
+
+# OS files
 .DS_Store
 Thumbs.db

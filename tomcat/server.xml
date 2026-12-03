@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server address="127.0.0.1" port="${tomcat.shutdown.port}" shutdown="SHUTDOWN">
+    <Service name="Catalina">
+        <Connector address="127.0.0.1" port="${tomcat.http.port}" protocol="HTTP/1.1" />
+        <Engine name="Catalina" defaultHost="localhost">
+            <Host name="localhost" appBase="webapps" autoDeploy="false" deployOnStartup="false">
+                <Context path="/Website_KTX" docBase="${app.docBase}" />
+            </Host>
+        </Engine>
+    </Service>
+</Server>
